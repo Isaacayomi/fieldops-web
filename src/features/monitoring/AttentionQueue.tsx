@@ -24,21 +24,7 @@ export function AttentionQueue() {
   );
   return (
     <>
-      <PageHeader
-        title="Attention queue"
-        description="Find the work that needs a closer look. Follow the record, then coordinate."
-      />
-      <div className="notice warning">
-        <TriangleAlert size={19} />
-        <div>
-          <strong>Operational attention, without assumed policy</strong>
-          <p>
-            Overdue reflects the sample due date, not an SLA breach. Blocked
-            reports are contextual flags; they do not change lifecycle.
-            Recovery, cancellation, and approval actions are deferred.
-          </p>
-        </div>
-      </div>
+      <PageHeader title="Attention queue" />
       <div className="attention-filters">
         {labels.map((label) => (
           <button
