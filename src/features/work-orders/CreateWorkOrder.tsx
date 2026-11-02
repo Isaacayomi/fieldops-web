@@ -58,13 +58,10 @@ export function CreateWorkOrder() {
   return (
     <>
       <Back href={`${base}/work-orders`} />
-      <PageHeader
-        title="Create work order"
-        description="Give your team a clear, connected record of the work to do."
-      />
+      <PageHeader title="Create work order" />
       <div className="form-layout">
         <form onSubmit={submit} className="creation-form">
-          <Section title={review ? "Review your draft" : "01 / Work details"}>
+          <Section title={review ? "Review draft" : "Work details"}>
             {review ? (
               <dl className="review-list">
                 <dt>Title</dt>
@@ -80,14 +77,11 @@ export function CreateWorkOrder() {
                   {data.checklists.find((c) => c.id === checklistId)?.title}
                 </dd>
                 <dt>Due date</dt>
-                <dd>{dueAt || "Not set"} · date only, Africa/Lagos</dd>
+                <dd>{dueAt || "Not set"}</dd>
               </dl>
             ) : (
               <>
-                <Field
-                  label="Job title"
-                  hint="A short, specific description of the work."
-                >
+                <Field label="Job title">
                   <input
                     autoFocus
                     required
@@ -111,7 +105,7 @@ export function CreateWorkOrder() {
             )}
           </Section>
           {!review && (
-            <Section title="02 / Place & equipment">
+            <Section title="Location & equipment">
               <div className="form-columns">
                 <Field label="Site">
                   <select
@@ -165,10 +159,7 @@ export function CreateWorkOrder() {
                     ))}
                   </select>
                 </Field>
-                <Field
-                  label="Due date (optional)"
-                  hint="Date only · Africa/Lagos. This is not a scheduled visit."
-                >
+                <Field label="Due date (optional)">
                   <input
                     type="date"
                     value={dueAt}
@@ -189,9 +180,7 @@ export function CreateWorkOrder() {
                 Back to editing
               </button>
             ) : (
-              <span className="muted">
-                Saved as Draft · no technician assigned
-              </span>
+              <span className="muted">Saved as Draft</span>
             )}
             <button className="primary" disabled={busy || !data.sites.length}>
               {busy
@@ -203,28 +192,13 @@ export function CreateWorkOrder() {
             </button>
           </div>
         </form>
-        <aside>
-          <div className="notice">
-            <strong>A clear handoff starts here</strong>
-            <p>
-              Create the draft first, then choose a technician from the
-              work-order details.
-            </p>
-          </div>
-          <div className="notice">
-            <strong>Session-only demo</strong>
-            <p>
-              Drafts and assignments are shared across this dashboard.
-              Refreshing or signing out resets all changes.
-            </p>
-            <p>No notification is sent to the mobile application.</p>
-          </div>
-          {!data.sites.length && (
+        {!data.sites.length && (
+          <aside>
             <Empty title="No sites configured">
               Use Delta Plant Services to explore draft creation.
             </Empty>
-          )}
-        </aside>
+          </aside>
+        )}
       </div>
     </>
   );
