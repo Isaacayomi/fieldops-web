@@ -68,9 +68,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
       <aside className={`sidebar ${mobile ? "open" : ""}`}>
         <Link className="brand" href={`${base}/overview`}>
           <Image src="/brand/fieldops-mark.svg" width={26} height={32} alt="" />
-          <span>
-            FieldOps<span className="brand-sub">FIELD SERVICE OPERATIONS</span>
-          </span>
+          <span>FieldOps</span>
         </Link>
         <Link
           className="org-switch"
@@ -126,15 +124,6 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
           ))}
         </nav>
         <div className="sidebar-bottom">
-          <div className="demo-tag">
-            <span />
-            FRONTEND PROTOTYPE
-          </div>
-          <p>
-            Connected workflows.
-            <br />
-            Simulated services.
-          </p>
           <div className="identity">
             <span className="avatar">
               {scope.session.name
@@ -178,20 +167,10 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
           </div>
           <div className="topbar-right">
             <span className="connection-dot" />
-            Demo workspace <span className="vertical-rule" />
             <span>Sun, 11 Oct 2026</span>
             <span className="timezone">WAT</span>
           </div>
         </header>
-        <div className="demo-strip">
-          <span>
-            <strong>DEMO</strong> Linked sample data · changes last until
-            refresh or sign-out.
-          </span>
-          <Link href={`${base}/settings`}>
-            Preview controls <ArrowUpRight size={12} />
-          </Link>
-        </div>
         {error && (
           <div className="error-banner" role="alert">
             {error} Showing the last in-memory snapshot.{" "}
@@ -208,12 +187,6 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
         <main id="main" className="main-content">
           {children}
         </main>
-        <footer className="workspace-footer">
-          <span>
-            FIELDOPS <span> / </span> FIELD OPERATIONS, SIMPLIFIED.
-          </span>
-          <span>Sample clock · Africa/Lagos · No live device connection</span>
-        </footer>
       </div>
       {confirm && (
         <Dialog title="Sign out of demo?" onClose={() => setConfirm(false)}>
