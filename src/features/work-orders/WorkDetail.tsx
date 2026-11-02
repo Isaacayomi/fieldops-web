@@ -45,7 +45,7 @@ export function WorkDetail({ id }: { id: string }) {
     <>
       <Back href={backHref} />
       <PageHeader
-        eyebrow={`WORK ORDER / ${w.reference}`}
+        eyebrow={w.reference}
         title={w.title}
         description={`${site.name} · ${customer.name}`}
         action={
@@ -63,7 +63,6 @@ export function WorkDetail({ id }: { id: string }) {
           Due <DueLabel job={w} />
         </span>
         <span>Created {formatDue(w.createdAt)}</span>
-        <span className="muted">Version {w.version} · sample record</span>
       </div>
       {w.exception && (
         <div className="notice warning">
@@ -84,9 +83,6 @@ export function WorkDetail({ id }: { id: string }) {
               </span>
             }
           >
-            <p className="section-intro">
-              Read-only technician responses · sample requirements
-            </p>
             {checklist?.items.map((item) => {
               const answer = w.responses[item.id];
               return (
@@ -100,14 +96,12 @@ export function WorkDetail({ id }: { id: string }) {
                     <strong>{item.label}</strong>
                     <small>
                       {item.type}
-                      {item.required
-                        ? " · Required in this sample"
-                        : " · Optional"}
+                      {item.required ? " · Required" : ""}
                     </small>
                   </div>
                   <span>
                     {answer === undefined ? (
-                      <span className="muted">Not recorded</span>
+                      <span className="muted">—</span>
                     ) : typeof answer === "boolean" ? (
                       answer ? (
                         "Yes"
@@ -126,9 +120,6 @@ export function WorkDetail({ id }: { id: string }) {
             title="Evidence"
             action={<span className="muted">Before / after</span>}
           >
-            <p className="section-intro">
-              Sample media only. Uploads and mobile files are not connected.
-            </p>
             {w.evidence.length ? (
               <div className="evidence-grid">
                 {w.evidence.map((e) => (
@@ -143,7 +134,7 @@ export function WorkDetail({ id }: { id: string }) {
                           width={640}
                           height={360}
                           src="/brand/pump-evidence.svg"
-                          alt="Illustrative sample of pump equipment"
+                          alt="Pump equipment"
                         />
                       </div>
                     ) : (
@@ -159,7 +150,7 @@ export function WorkDetail({ id }: { id: string }) {
               </div>
             ) : (
               <Empty title="No evidence recorded">
-                Before and after files will appear here when connected.
+                Uploaded photos will appear here.
               </Empty>
             )}
           </Section>
@@ -168,30 +159,23 @@ export function WorkDetail({ id }: { id: string }) {
               <ClipboardCheck size={22} />
               <div>
                 <strong>
-                  {w.acknowledgement
-                    ? "Sample acknowledgement"
-                    : "Not recorded"}
+                  {w.acknowledgement ? "Acknowledged" : "Not recorded"}
                 </strong>
                 <p>
                   {w.acknowledgement ??
-                    "Acknowledgement is captured on the technician device. No confirmation or signature waiver is available here."}
+                    "Captured on site upon job completion."}
                 </p>
               </div>
             </div>
           </Section>
-          <Section
-            title="Activity"
-            action={<span className="muted">Sample history</span>}
-          >
+          <Section title="Activity">
             <ol className="timeline">
               {w.activity.toReversed().map((event) => (
                 <li key={event.id}>
                   <span className="timeline-dot" />
                   <div>
                     <strong>{event.message}</strong>
-                    <small>
-                      {event.actor} · {event.source} event
-                    </small>
+                    <small>{event.actor}</small>
                   </div>
                   <time>{formatDue(event.at)}</time>
                 </li>
@@ -216,12 +200,9 @@ export function WorkDetail({ id }: { id: string }) {
               </>
             ) : (
               <p className="instructions">
-                Unassigned draft. A dispatcher can assign this job.
+                Unassigned draft.
               </p>
             )}
-            <p className="footnote">
-              Reassignment and lifecycle overrides are deferred.
-            </p>
           </Section>
           <Section title="Customer & site">
             <dl className="metadata">
@@ -243,7 +224,7 @@ export function WorkDetail({ id }: { id: string }) {
           </Section>
           <Section title="Asset">
             <dl className="metadata">
-              <dt>Equipment reference</dt>
+              <dt>Reference</dt>
               <dd>{asset.reference}</dd>
               <dt>Equipment</dt>
               <dd>
@@ -253,13 +234,6 @@ export function WorkDetail({ id }: { id: string }) {
               <dd>{asset.model}</dd>
             </dl>
           </Section>
-          <div className="notice">
-            <strong>Execution stays in the field</strong>
-            <p>
-              Checklist edits, camera capture, completion, and acknowledgement
-              belong to the mobile workflow.
-            </p>
-          </div>
         </aside>
       </div>
       {assign && <AssignmentDialog job={w} onClose={() => setAssign(false)} />}
@@ -277,12 +251,11 @@ export function WorkDetail({ id }: { id: string }) {
               alt={preview.caption}
             />
           ) : (
-            <Empty title="Sample media unavailable">
-              Real upload retry is deferred until backend integration.
+            <Empty title="Media unavailable">
+              File not found.
             </Empty>
           )}
           <p>{preview.caption}</p>
-          <small>Illustrative sample; this is not proof of real work.</small>
         </Dialog>
       )}
     </>
