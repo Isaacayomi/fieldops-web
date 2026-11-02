@@ -34,28 +34,15 @@ export function SignIn() {
           <span>FieldOps</span>
         </div>
         <div>
-          <div className="eyebrow">THE OPERATIONS DESK</div>
-          <h1>
-            Every job.
-            <br />
-            Every team.
-            <br />
-            <span>One clear picture.</span>
-          </h1>
+          <h1>Operations Desk</h1>
           <p>
-            Keep field work moving. Coordinate assignments,
-            <br />
-            follow progress, and see what needs attention.
+            Field service scheduling, dispatch coordination, and real-time execution.
           </p>
-          <div className="auth-rule" />
-          <span className="eyebrow">FIELD OPERATIONS, SIMPLIFIED.</span>
         </div>
-        <small>DISPATCH & MANAGEMENT / FRONTEND PROTOTYPE</small>
+        <div />
       </section>
       <section className="auth-form">
-        <div className="eyebrow">WELCOME TO FIELDOPS</div>
         <h2>Sign in to your workspace</h2>
-        <p>Your operations start here.</p>
         <form onSubmit={submit}>
           <Field label="Email address">
             <input
@@ -86,29 +73,22 @@ export function SignIn() {
           </button>
         </form>
         <div className="demo-accounts">
-          <div className="eyebrow">EXPLORE THE DEMO</div>
-          <p>
-            Choose an account. Password: <code>fieldops-demo</code>
-          </p>
           <div className="flex gap-2">
             <button
               type="button"
+              className={email.startsWith("dispatcher") ? "selected" : ""}
               onClick={() => setEmail("dispatcher@fieldops.example")}
             >
               Dispatcher
             </button>
             <button
               type="button"
+              className={email.startsWith("manager") ? "selected" : ""}
               onClick={() => setEmail("manager@fieldops.example")}
             >
               Manager
             </button>
           </div>
-          <small>
-            Fictional accounts. No backend authentication.
-            <br />
-            Sessions and changes reset when you refresh.
-          </small>
         </div>
       </section>
     </main>
@@ -122,7 +102,7 @@ export function Organizations() {
       <main className="entry">
         <h1>Choose your workspace</h1>
         <Link className="button primary" href="/sign-in">
-          Sign in first
+          Sign in
         </Link>
       </main>
     );
@@ -132,9 +112,7 @@ export function Organizations() {
         <Image src="/brand/fieldops-mark.svg" width={30} height={37} alt="" />
         <span>FieldOps</span>
       </div>
-      <div className="eyebrow">SIGNED IN AS {session.role.toUpperCase()}</div>
       <h1>Choose your workspace</h1>
-      <p>Welcome, {session.name}. Select an organization to continue.</p>
       {session.organizationIds.map((id) => (
         <button
           className="workspace-choice"
@@ -150,17 +128,12 @@ export function Organizations() {
             <strong>
               {id === "org-delta" ? "Delta Plant Services" : "Coast Facilities"}
             </strong>
-            <small>
-              Africa/Lagos ·{" "}
-              {id === "org-delta"
-                ? "Linked operational demo"
-                : "Empty workspace demo"}
-            </small>
+            <small>Africa/Lagos</small>
           </span>
           <ArrowRight size={20} />
         </button>
       ))}
-      <Link href="/sign-in">Back to sign in</Link>
+      <Link href="/sign-in">Sign in with different account</Link>
     </main>
   );
 }
