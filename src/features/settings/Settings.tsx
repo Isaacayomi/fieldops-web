@@ -14,11 +14,7 @@ export function Settings() {
   const org = data.organizations.find((o) => o.id === scope.organizationId)!;
   return (
     <>
-      <PageHeader
-        eyebrow="WORKSPACE"
-        title="Workspace settings"
-        description="Your organization, your account, and the limits of this demo."
-      />
+      <PageHeader title="Workspace settings" />
       <div className="settings-grid">
         <Section title="Organization">
           <dl className="metadata">
@@ -26,10 +22,8 @@ export function Settings() {
             <dd>{org.name}</dd>
             <dt>Timezone</dt>
             <dd>{org.timezone}</dd>
-            <dt>Sample date</dt>
-            <dd>11 October 2026, 08:00 WAT</dd>
-            <dt>Membership</dt>
-            <dd>{scope.session.role} · demo capability policy</dd>
+            <dt>Role</dt>
+            <dd>{scope.session.role}</dd>
           </dl>
           <Link className="button" href="/organizations">
             Switch organization
@@ -39,18 +33,12 @@ export function Settings() {
           <dl className="metadata">
             <dt>Name</dt>
             <dd>{scope.session.name}</dd>
-            <dt>Fictional email</dt>
+            <dt>Email</dt>
             <dd>{scope.session.email}</dd>
-            <dt>Session</dt>
-            <dd>In memory · resets on browser refresh</dd>
           </dl>
           <button onClick={() => setConfirm("sign-out")}>Sign out</button>
         </Section>
         <Section title="Preview controls">
-          <p>
-            Simulate unavailable reads and commands. Existing dashboard data
-            stays visible as an in-memory snapshot.
-          </p>
           <div className="segmented">
             {["normal", "offline", "error"].map((value) => (
               <button
@@ -60,7 +48,7 @@ export function Settings() {
                 onClick={() => {
                   setMode(value as "normal" | "offline" | "error");
                   setMessage(
-                    `${value} preview selected. No actual network setting changed.`,
+                    `${value} preview selected.`,
                   );
                 }}
               >
@@ -76,24 +64,6 @@ export function Settings() {
           <button onClick={() => setConfirm("reset")}>
             Reset all demo data
           </button>
-        </Section>
-        <Section title="Not connected yet">
-          <ul className="deferred-list">
-            <li>
-              Backend authentication, invitations, and server-enforced
-              permissions
-            </li>
-            <li>
-              Live mobile status, push alerts, file uploads, and durable
-              synchronization
-            </li>
-            <li>
-              Lifecycle overrides, reassignment, cancellation, and exception
-              recovery
-            </li>
-            <li>SLA policy, capacity planning, and complete audit history</li>
-          </ul>
-          <small>Appearance follows the approved FieldOps light theme.</small>
         </Section>
       </div>
       {confirm && (

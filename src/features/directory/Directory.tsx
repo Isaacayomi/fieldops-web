@@ -16,40 +16,32 @@ export type DirectoryKind = "technicians" | "customers" | "sites" | "assets";
 const config = {
   technicians: {
     title: "Technicians",
-    description: "Know your team. See who is carrying the work.",
     Icon: Users,
   },
   customers: {
     title: "Customers",
-    description: "The organizations your field team keeps running.",
     Icon: Building2,
   },
   sites: {
     title: "Sites",
-    description: "Connected places, access instructions, and equipment.",
     Icon: MapPin,
   },
   assets: {
     title: "Assets",
-    description: "Equipment records with the context your team needs.",
     Icon: Box,
   },
 };
 export function Directory({ kind }: { kind: DirectoryKind }) {
   const { data, scope } = useWorkspace();
   const [search, setSearch] = useState("");
-  const { title, description, Icon } = config[kind];
+  const { title, Icon } = config[kind];
   const base = `/org/${scope.organizationId}`;
   const records = data[kind].filter((record) =>
     record.name.toLowerCase().includes(search.toLowerCase()),
   );
   return (
     <>
-      <PageHeader
-        eyebrow="PEOPLE & PLACES"
-        title={title}
-        description={description}
-      />
+      <PageHeader title={title} />
       <div className="directory-toolbar">
         <label className="search-field">
           <Search size={17} />
@@ -64,12 +56,6 @@ export function Directory({ kind }: { kind: DirectoryKind }) {
           {records.length} {title.toLowerCase()}
         </span>
       </div>
-      {kind === "technicians" && (
-        <p className="board-note">
-          Availability is fictional roster context, not a live signal. Open-job
-          counts do not imply capacity.
-        </p>
-      )}
       <div className="directory-grid">
         {records.map((record) => {
           const tech =

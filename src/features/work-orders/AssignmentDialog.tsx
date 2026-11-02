@@ -32,10 +32,6 @@ export function AssignmentDialog({
   }
   return (
     <Dialog title={`Assign ${job.reference}`} onClose={onClose}>
-      <p>
-        Choose a technician for this draft. This demo changes its status to
-        Assigned; acceptance remains a technician workflow.
-      </p>
       <form onSubmit={submit}>
         <Field label="Technician">
           <select
@@ -58,10 +54,6 @@ export function AssignmentDialog({
             ))}
           </select>
         </Field>
-        <small>
-          Workload counts do not establish availability, skills eligibility, or
-          capacity.
-        </small>
         {error && (
           <p role="alert" className="error-text">
             {error}

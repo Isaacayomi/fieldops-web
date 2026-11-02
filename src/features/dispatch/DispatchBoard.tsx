@@ -42,7 +42,6 @@ export function DispatchBoard() {
     <>
       <PageHeader
         title="Dispatch board"
-        description="Coordinate the work. Keep assignments and due dates in view."
         action={scope.session.role === "dispatcher" && <NewOrder base={base} />}
       />
       <div className="board-toolbar">
@@ -88,11 +87,9 @@ export function DispatchBoard() {
           )}
         </div>
       </div>
-      <div className="board-note">
-        {view === "board"
-          ? "Columns reflect recorded lifecycle. Status changes and reassignment are unavailable."
-          : "Due-date planning view · dates are deadlines, not appointments or optimized routes."}
-      </div>
+      {view === "schedule" && (
+        <div className="board-note">Due dates are deadlines.</div>
+      )}
       {view === "board" ? (
         <div className="board-columns">
           {columns.map((status) => (

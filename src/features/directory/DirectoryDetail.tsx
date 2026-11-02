@@ -49,37 +49,28 @@ export function DirectoryDetail({
         {kind.charAt(0).toUpperCase() + kind.slice(1)}
       </Back>
       <PageHeader
-        eyebrow={`PEOPLE & PLACES / ${kind.toUpperCase()}`}
+        eyebrow={kind.toUpperCase()}
         title={record.name}
         description={
           tech?.specialty ??
           site?.address ??
           asset?.reference ??
-          "Customer account"
+          undefined
         }
       />
       <div className="detail-grid">
         <div>
           {tech && (
-            <>
-              <div className="metrics mini">
-                <div className="metric">
-                  <span>Open assignments</span>
-                  <strong>{related.filter(isOpen).length}</strong>
-                </div>
-                <div className="metric">
-                  <span>All sample jobs</span>
-                  <strong>{related.length}</strong>
-                </div>
+            <div className="metrics mini">
+              <div className="metric">
+                <span>Open assignments</span>
+                <strong>{related.filter(isOpen).length}</strong>
               </div>
-              <div className="notice">
-                <strong>{tech.availability}</strong>
-                <p>
-                  Sample availability only. Shift schedules, leave, capacity,
-                  and live technician tracking are not connected.
-                </p>
+              <div className="metric">
+                <span>Assigned jobs</span>
+                <strong>{related.length}</strong>
               </div>
-            </>
+            </div>
           )}
           {customer && (
             <Section title="Customer sites">
@@ -111,17 +102,6 @@ export function DirectoryDetail({
                 ))}
             </Section>
           )}
-          {asset && (
-            <Section title="Service history">
-              <div className="related-row">
-                <strong>Limited sample history</strong>
-                <p>
-                  Related sample work orders appear below. A complete historical
-                  service or audit record is not connected.
-                </p>
-              </div>
-            </Section>
-          )}
           <Section
             title="Related work orders"
             action={<span className="muted">{related.length} records</span>}
@@ -136,9 +116,9 @@ export function DirectoryDetail({
                 <>
                   <dt>Technician</dt>
                   <dd>{tech.name}</dd>
-                  <dt>Specialty (sample)</dt>
+                  <dt>Specialty</dt>
                   <dd>{tech.specialty}</dd>
-                  <dt>Availability (sample)</dt>
+                  <dt>Availability</dt>
                   <dd>{tech.availability}</dd>
                 </>
               )}
@@ -146,7 +126,7 @@ export function DirectoryDetail({
                 <>
                   <dt>Contact</dt>
                   <dd>{customer.contact}</dd>
-                  <dt>Fictional email</dt>
+                  <dt>Email</dt>
                   <dd>{customer.email}</dd>
                 </>
               )}
@@ -186,13 +166,6 @@ export function DirectoryDetail({
               )}
             </dl>
           </Section>
-          <div className="notice">
-            <strong>Read-only directory</strong>
-            <p>
-              Editing records, invitations, and administrative permissions
-              remain deferred.
-            </p>
-          </div>
         </aside>
       </div>
     </>
