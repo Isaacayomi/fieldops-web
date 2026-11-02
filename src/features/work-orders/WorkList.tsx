@@ -35,14 +35,12 @@ export function WorkList() {
     <>
       <PageHeader
         title="Work orders"
-        description="Every job, from first assignment to final sign-off."
         action={scope.session.role === "dispatcher" && <NewOrder base={base} />}
       />
       <div className="list-tabs">
         <span className="selected">
           All work orders <b>{data.workOrders.length}</b>
         </span>
-        <span>One connected record of field work</span>
       </div>
       <section className="list-surface">
         <div className="filter-toolbar">
