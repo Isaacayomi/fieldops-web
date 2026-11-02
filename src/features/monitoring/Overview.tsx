@@ -26,14 +26,12 @@ export function Overview() {
     {
       label: "Open work orders",
       value: jobs.filter(isOpen).length,
-      detail: "Draft through on-site work",
       Icon: ClipboardList,
       href: "/work-orders?due=open",
     },
     {
       label: "Due today",
       value: today.length,
-      detail: "11 October · organization time",
       Icon: Clock3,
       href: "/work-orders?due=today",
     },
@@ -44,14 +42,12 @@ export function Overview() {
           .filter((w) => isOpen(w) && w.technicianId)
           .map((w) => w.technicianId),
       ).size,
-      detail: `Of ${data.technicians.length} technicians in the roster`,
       Icon: Users,
       href: "/technicians",
     },
     {
       label: "Overdue work",
       value: overdue.length,
-      detail: "Past due · not an SLA verdict",
       Icon: TriangleAlert,
       href: "/work-orders?due=overdue",
     },
@@ -60,7 +56,6 @@ export function Overview() {
     <>
       <PageHeader
         title="Operations overview"
-        description="A clear view of the work ahead. Keep your field team moving."
         action={scope.session.role === "dispatcher" && <NewOrder base={base} />}
       />
       <div className="day-heading">
@@ -69,18 +64,17 @@ export function Overview() {
         </span>
         <span>
           {data.organizations.find((o) => o.id === scope.organizationId)?.name}{" "}
-          · Africa/Lagos <span className="muted">/ sample day</span>
+          · Africa/Lagos
         </span>
       </div>
       <div className="metrics">
-        {metrics.map(({ label, value, detail, Icon, href }) => (
+        {metrics.map(({ label, value, Icon, href }) => (
           <Link className="metric" href={`${base}${href}`} key={label}>
             <div>
               <span>{label}</span>
               <Icon size={18} />
             </div>
             <strong>{String(value).padStart(2, "0")}</strong>
-            <small>{detail}</small>
             <ArrowUpRight className="metric-arrow" size={15} />
           </Link>
         ))}
