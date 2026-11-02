@@ -47,18 +47,15 @@ export function Reports() {
   return (
     <>
       <PageHeader
-        eyebrow="MANAGEMENT"
         title="Operational reports"
-        description="A measured view of the work. Every total traces back to a record."
         action={
           <button onClick={download}>
             <Download size={16} />
-            Export sample CSV
+            Export CSV
           </button>
         }
       />
       <div className="report-toolbar">
-        <span>Current sample snapshot · 11 October 2026 · WAT</span>
         <select
           aria-label="Report site"
           value={site}
@@ -76,12 +73,10 @@ export function Reports() {
         <div className="metric">
           <span>Total work orders</span>
           <strong>{jobs.length}</strong>
-          <small>All recorded sample stages</small>
         </div>
         <div className="metric">
           <span>Open work</span>
           <strong>{jobs.filter(isOpen).length}</strong>
-          <small>Draft through On site</small>
         </div>
         <Link
           className="metric"
@@ -89,7 +84,6 @@ export function Reports() {
         >
           <span>Overdue open work</span>
           <strong>{jobs.filter(isOverdue).length}</strong>
-          <small>Due-date comparison only</small>
         </Link>
         <Link
           className="metric"
@@ -97,7 +91,6 @@ export function Reports() {
         >
           <span>Closed work</span>
           <strong>{jobs.filter((w) => w.status === "Closed").length}</strong>
-          <small>Recorded final stage</small>
         </Link>
       </div>
       <div className="reports-grid">
@@ -157,26 +150,6 @@ export function Reports() {
           </div>
         </Section>
       </div>
-      <Section title="Reading these numbers">
-        <div className="report-definitions">
-          <div>
-            <h3>Snapshot, not performance scoring</h3>
-            <p>
-              Counts describe the filtered fixture records. The sample is
-              limited and includes open and historical work; it is not a
-              date-range trend.
-            </p>
-          </div>
-          <div>
-            <h3>Metrics awaiting business definitions</h3>
-            <p>
-              SLA compliance, acceptance time, on-time completion, and sync
-              failure rates are unavailable until rules and authoritative events
-              are approved.
-            </p>
-          </div>
-        </div>
-      </Section>
     </>
   );
 }
