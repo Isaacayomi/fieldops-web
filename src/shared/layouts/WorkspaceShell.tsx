@@ -18,7 +18,6 @@ import {
   ChevronDown,
   Menu,
   LogOut,
-  ArrowUpRight,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useWorkspace } from "@/features/session/WorkspaceProvider";
