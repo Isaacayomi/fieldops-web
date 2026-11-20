@@ -1,35 +1,32 @@
 import type { Metadata } from "next";
-import localFont from "next/font/local";
-import { SessionProvider } from "@/features/session/SessionProvider";
+import { Suspense } from "react";
 import "./globals.css";
-const sans = localFont({
-  src: [
-    { path: "../../public/fonts/regular.ttf", weight: "400" },
-    { path: "../../public/fonts/medium.ttf", weight: "500" },
-    { path: "../../public/fonts/semibold.ttf", weight: "600" },
-  ],
-  variable: "--font-plex",
-  display: "swap",
-});
-const condensed = localFont({
-  src: "../../public/fonts/condensed.ttf",
-  weight: "600",
-  variable: "--font-condensed",
-  display: "swap",
-});
+import "./landing/landing.css";
+import { OrganizationProvider } from "../context/OrganizationContext";
+import { SessionProvider } from "../context/SessionContext";
+import DashboardShell from "../components/DashboardShell";
+
 export const metadata: Metadata = {
-  title: "FieldOps · Operations desk",
-  description: "FieldOps dispatcher and manager frontend prototype.",
+  title: "FieldOps — Operations & Dispatch Console",
+  description:
+    "Enterprise field operations, dispatch management, and service execution",
 };
+
 export default function RootLayout({
   children,
-}: {
+}: Readonly<{
   children: React.ReactNode;
-}) {
+}>) {
   return (
-    <html lang="en" className={`${sans.variable} ${condensed.variable}`}>
+    <html lang="en">
       <body>
-        <SessionProvider>{children}</SessionProvider>
+        <OrganizationProvider>
+          <SessionProvider>
+            <Suspense fallback={null}>
+              <DashboardShell>{children}</DashboardShell>
+            </Suspense>
+          </SessionProvider>
+        </OrganizationProvider>
       </body>
     </html>
   );

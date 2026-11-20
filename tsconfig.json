@@ -14,7 +14,11 @@
     "jsx": "react-jsx",
     "incremental": true,
     "plugins": [{ "name": "next" }],
-    "paths": { "@/*": ["./src/*"] }
+    "paths": {
+      "@/*": ["./src/*"],
+      "@fieldops/shared": ["./src/shared/index.ts"],
+      "@fieldops/shared/*": ["./src/shared/*"]
+    }
   },
   "include": [
     "next-env.d.ts",
