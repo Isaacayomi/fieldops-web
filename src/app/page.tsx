@@ -2,7 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
-import HeroSection from "../components/HeroSection";
+import LandingPageContent from "../components/LandingPageContent";
 import DispatchDashboard from "../components/DispatcherDashboard";
 
 function PageRouter() {
@@ -15,7 +15,7 @@ function PageRouter() {
     return <DispatchDashboard />;
   }
 
-  return <HeroSection />;
+  return <LandingPageContent />;
 }
 
 export default function HomePage() {

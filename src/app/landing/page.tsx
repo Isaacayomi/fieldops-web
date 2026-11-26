@@ -1,7 +1,5 @@
-"use client";
-
-import HeroSection from "../../components/HeroSection";
+import LandingPageContent from "../../components/LandingPageContent";
 
 export default function LandingPage() {
-  return <HeroSection />;
+  return <LandingPageContent />;
 }
