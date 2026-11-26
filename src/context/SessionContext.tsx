@@ -83,7 +83,6 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       const matchedMembership =
         data.memberships.find((m) => m.organizationId === activeOrgId) ?? null;
       const role = matchedMembership?.role ?? "unknown";
-
       client.setOrganization(activeOrgId);
       client.setActor(data.user.id, data.user.name, role);
       setSessionStatus("ready");
