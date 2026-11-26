@@ -126,7 +126,13 @@ export default function DashboardShell({
     searchParams?.get("view") === "dashboard" ||
     searchParams?.get("view") === "console";
 
-  if (!isDashboardView && (pathname === "/" || pathname?.startsWith("/landing"))) {
+  if (
+    !isDashboardView &&
+    (pathname === "/" ||
+      pathname?.startsWith("/landing") ||
+      pathname === "/sign-in" ||
+      pathname === "/sign-up")
+  ) {
     return <>{children}</>;
   }
 
