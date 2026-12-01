@@ -124,8 +124,12 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
           memberships,
           activeOrganizationId: resolvedOrgId,
         };
-      } else {
+      } else if (process.env.NEXT_PUBLIC_USE_MOCK === "true") {
         data = await client.getSession();
+      } else {
+        setSession(null);
+        setSessionStatus("ready");
+        return;
       }
 
       setSession(data);

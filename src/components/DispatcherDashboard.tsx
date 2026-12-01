@@ -339,6 +339,7 @@ function DispatchDashboardContent() {
         setAssignModalWo(null);
         setUnassignModalWo(null);
         setBlockDetailsWo(null);
+        setShowActivityDrawer(false);
       }
     };
     const handlePointerDown = () => {
@@ -3502,7 +3503,7 @@ function DispatchDashboardContent() {
                     color: "#0f172a",
                   }}
                 >
-                  <span>⚡ Organization Activity Feed</span>
+                  <span>Organization Activity Feed</span>
                 </div>
                 <div
                   style={{
