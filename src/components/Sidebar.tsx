@@ -169,10 +169,59 @@ export default function Sidebar({
           top: "16px",
           zIndex: 45,
           transition: "width 200ms cubic-bezier(0.2, 0, 0, 1)",
-          overflowX: "hidden",
+          overflow: "visible",
           padding: isCollapsed ? "16px 8px" : "18px 14px",
         }}
       >
+        {/* Edge-hugging Collapse / Expand Toggle */}
+        <button
+          type="button"
+          onClick={onToggleCollapse}
+          aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+          title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+          style={{
+            position: "absolute",
+            top: "24px",
+            right: "-14px",
+            width: "28px",
+            height: "28px",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            borderRadius: "9999px",
+            color: "var(--color-text-secondary, #475569)",
+            backgroundColor: "#ffffff",
+            border: "1px solid #e2e8f0",
+            boxShadow: "0 2px 6px rgba(15, 23, 42, 0.08)",
+            cursor: "pointer",
+            zIndex: 50,
+            transition: "background-color 120ms ease, color 120ms ease, transform 150ms ease",
+          }}
+        >
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.25"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            {isCollapsed ? (
+              <>
+                <polyline points="13 17 18 12 13 7" />
+                <polyline points="6 17 11 12 6 7" />
+              </>
+            ) : (
+              <>
+                <polyline points="11 17 6 12 11 7" />
+                <polyline points="18 17 13 12 18 7" />
+              </>
+            )}
+          </svg>
+        </button>
+
         {/* Top: Header, Search, Navigation */}
         <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
           {/* Header Row: Brand Avatar + Org Name + Chevrons Toggle */}
@@ -188,13 +237,11 @@ export default function Sidebar({
             }}
           >
             {isCollapsed ? (
-              // Collapsed Header: Brand Mark + Below: Expand Toggle
+              // Collapsed Header: Brand Mark
               <div
                 style={{
                   display: "flex",
-                  flexDirection: "column",
-                  alignItems: "center",
-                  gap: "12px",
+                  justifyContent: "center",
                 }}
               >
                 <div
@@ -215,67 +262,6 @@ export default function Sidebar({
                 >
                   F
                 </div>
-
-                {/* Double Chevron Expand Toggle */}
-                <button
-                  type="button"
-                  onClick={onToggleCollapse}
-                  aria-label="Expand sidebar"
-                  onFocus={() => setFocusedTooltip("toggle-expand")}
-                  onBlur={() => setFocusedTooltip(null)}
-                  onMouseEnter={() => setFocusedTooltip("toggle-expand")}
-                  onMouseLeave={() => setFocusedTooltip(null)}
-                  style={{
-                    width: "36px",
-                    height: "36px",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    borderRadius: "8px",
-                    color: "var(--color-text-secondary, #475569)",
-                    backgroundColor: "#f8f9fa",
-                    border: "1px solid #e2e8f0",
-                    transition: "all 120ms ease",
-                    position: "relative",
-                  }}
-                >
-                  <svg
-                    width="16"
-                    height="16"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <polyline points="13 17 18 12 13 7" />
-                    <polyline points="6 17 11 12 6 7" />
-                  </svg>
-
-                  {focusedTooltip === "toggle-expand" && (
-                    <div
-                      role="tooltip"
-                      style={{
-                        position: "absolute",
-                        left: "46px",
-                        top: "4px",
-                        backgroundColor: "#0f172a",
-                        color: "#ffffff",
-                        borderRadius: "6px",
-                        padding: "4px 10px",
-                        fontSize: "12px",
-                        fontWeight: 600,
-                        whiteSpace: "nowrap",
-                        boxShadow: "0 4px 6px -1px rgba(0, 0, 0, 0.2)",
-                        zIndex: 60,
-                        pointerEvents: "none",
-                      }}
-                    >
-                      Expand
-                    </div>
-                  )}
-                </button>
               </div>
             ) : (
               // Expanded Header: Brand Mark + Org Title + Double Chevron Collapse Toggle
@@ -343,48 +329,6 @@ export default function Sidebar({
                       {currentOrg.location}
                     </div>
                   </div>
-                </button>
-
-                {/* Double Chevron Collapse Toggle Button */}
-                <button
-                  type="button"
-                  onClick={onToggleCollapse}
-                  aria-label="Collapse sidebar"
-                  title="Collapse sidebar"
-                  style={{
-                    width: "32px",
-                    height: "32px",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    borderRadius: "8px",
-                    color: "var(--color-text-muted, #64748b)",
-                    backgroundColor: "#f8f9fa",
-                    border: "1px solid #e2e8f0",
-                    transition: "all 120ms ease",
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.backgroundColor = "#f1f3f5";
-                    e.currentTarget.style.color = "#0f172a";
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.backgroundColor = "#f8f9fa";
-                    e.currentTarget.style.color = "#64748b";
-                  }}
-                >
-                  <svg
-                    width="15"
-                    height="15"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <polyline points="11 17 6 12 11 7" />
-                    <polyline points="18 17 13 12 18 7" />
-                  </svg>
                 </button>
               </>
             )}

@@ -137,7 +137,7 @@ const TRIAGE_TABS: {
 
 function DispatchDashboardContent() {
   const searchParams = useSearchParams();
-  const { activeOrgId } = useOrganization();
+  const { activeOrgId, searchQuery, setSearchQuery } = useOrganization();
   const {
     session,
     sessionStatus,
@@ -202,9 +202,12 @@ function DispatchDashboardContent() {
       params.set("triage", category);
     }
     const qs = params.toString();
-    window.history.pushState(null, "", qs ? `/?${qs}` : "/");
+    window.history.pushState(
+      null,
+      "",
+      qs ? `${window.location.pathname}?${qs}` : window.location.pathname,
+    );
   };
-  const [searchQuery, setSearchQuery] = useState("");
   const [priorityFilter, setPriorityFilter] = useState<
     "all" | WorkOrderPriority
   >("all");
@@ -1014,7 +1017,7 @@ function DispatchDashboardContent() {
                 e.currentTarget.style.backgroundColor = "#ffffff";
               }}
             >
-              <span>⚡ Activity Feed</span>
+              <span>Activity Feed</span>
               {orgActivityEvents.length > 0 && (
                 <span
                   style={{
@@ -1243,7 +1246,6 @@ function DispatchDashboardContent() {
                 transition: "all 0.15s ease",
               }}
             >
-              <span>📋</span>
               <span>List</span>
             </button>
             <button
@@ -1271,7 +1273,6 @@ function DispatchDashboardContent() {
                 transition: "all 0.15s ease",
               }}
             >
-              <span>🗺️</span>
               <span>Map</span>
             </button>
           </div>

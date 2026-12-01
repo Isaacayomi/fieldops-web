@@ -20,7 +20,8 @@ export default function DashboardShell({
 }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const { activeOrgId, setActiveOrgId } = useOrganization();
+  const { activeOrgId, setActiveOrgId, searchQuery, setSearchQuery } =
+    useOrganization();
   const { client, session, activeMembership, activeRole, sessionStatus } =
     useSession();
   const displayName = session?.user.name || "Chidi Okafor";
@@ -176,6 +177,8 @@ export default function DashboardShell({
           setActiveOrgId(orgId);
           client.setOrganization(orgId);
         }}
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
       />
 
       {/* Main Content Area */}

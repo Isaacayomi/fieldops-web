@@ -11,6 +11,8 @@ import React, {
 interface OrganizationContextType {
   activeOrgId: string;
   setActiveOrgId: (orgId: string) => void;
+  searchQuery: string;
+  setSearchQuery: (query: string) => void;
 }
 
 const OrganizationContext = createContext<OrganizationContextType | null>(null);
@@ -21,6 +23,7 @@ export function OrganizationProvider({
   children: React.ReactNode;
 }) {
   const [activeOrgId, setActiveOrgId] = useState("org-delta");
+  const [searchQuery, setSearchQuery] = useState("");
 
   useEffect(() => {
     const saved = localStorage.getItem("fieldops_active_org_id");
@@ -39,6 +42,8 @@ export function OrganizationProvider({
       value={{
         activeOrgId,
         setActiveOrgId: handleSetActiveOrg,
+        searchQuery,
+        setSearchQuery,
       }}
     >
       {children}
