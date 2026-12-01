@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="#1D4ED8">
+  <title>FieldOps</title>
+  <g transform="translate(5.5 1.5)">
+    <rect x="0" y="10" width="9" height="24" rx="0.5"/>
+    <rect x="28" y="10" width="9" height="24" rx="0.5"/>
+    <path d="M14 3C14 0.8 16 0 18.5 0C20.3 0 21.8 0.3 23 1V31.5Q18.5 33 14 33.5Z"/>
+    <path d="M14 38Q18.5 38 23 35.5V43.5Q23 45 21.5 45H18Q14 45 14 41Z"/>
+  </g>
+</svg>

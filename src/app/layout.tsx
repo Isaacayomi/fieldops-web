@@ -11,6 +11,10 @@ export const metadata: Metadata = {
   title: "FieldOps — Operations & Dispatch Console",
   description:
     "Enterprise field operations, dispatch management, and service execution",
+  icons: {
+    icon: "/icon.svg",
+    shortcut: "/icon.svg",
+  },
 };
 
 export default function RootLayout({
