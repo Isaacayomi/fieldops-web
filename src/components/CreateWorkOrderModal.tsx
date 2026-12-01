@@ -35,6 +35,26 @@ export interface CreateWorkOrderModalProps {
     dto: CreateWorkOrderDto,
     isDispatch: boolean,
   ) => Promise<WorkOrder>;
+  onCreateCustomer?: (input: {
+    name: string;
+    contactEmail?: string;
+    contactPhone?: string;
+  }) => Promise<string>;
+  onCreateSite?: (input: {
+    customerId: string;
+    name: string;
+    addressLine1: string;
+    city: string;
+    stateOrProvince: string;
+    postalCode: string;
+  }) => Promise<string>;
+  onCreateAsset?: (input: {
+    siteId: string;
+    name: string;
+    assetTag?: string;
+    modelNumber?: string;
+    serialNumber?: string;
+  }) => Promise<string>;
 }
 
 // ---------------------------------------------------------------------------
@@ -166,6 +186,9 @@ export function CreateWorkOrderModal({
   activeRole = "dispatcher",
   orgTimezone = "Africa/Lagos",
   onSubmitCreate,
+  onCreateCustomer,
+  onCreateSite,
+  onCreateAsset,
 }: CreateWorkOrderModalProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const firstInputRef = useRef<HTMLInputElement>(null);
@@ -189,6 +212,24 @@ export function CreateWorkOrderModal({
   const toast = useToast();
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Inline Quick-Create States for Customer / Site / Asset
+  const [creatingEntity, setCreatingEntity] = useState<
+    "customer" | "site" | "asset" | null
+  >(null);
+  const [isCreatingEntity, setIsCreatingEntity] = useState(false);
+  const [newCustomerName, setNewCustomerName] = useState("");
+  const [newCustomerEmail, setNewCustomerEmail] = useState("");
+  const [newCustomerPhone, setNewCustomerPhone] = useState("");
+  const [newSiteName, setNewSiteName] = useState("");
+  const [newSiteAddress, setNewSiteAddress] = useState("");
+  const [newSiteCity, setNewSiteCity] = useState("");
+  const [newSiteState, setNewSiteState] = useState("");
+  const [newSitePostal, setNewSitePostal] = useState("");
+  const [newAssetName, setNewAssetName] = useState("");
+  const [newAssetTag, setNewAssetTag] = useState("");
+  const [newAssetModel, setNewAssetModel] = useState("");
+  const [newAssetSerial, setNewAssetSerial] = useState("");
 
   // Active technicians only
   const availableTechnicians = technicians.filter((t) => t.isActive !== false);
@@ -237,6 +278,111 @@ export function CreateWorkOrderModal({
     setSiteId(newSiteId);
     setAssetId("");
     setFieldErrors((prev) => ({ ...prev, site: "", asset: "" }));
+  };
+
+  const handleQuickCreateCustomer = async () => {
+    if (!onCreateCustomer) return;
+    const name = newCustomerName.trim();
+    if (!name) {
+      toast.error("Enter a customer name.");
+      return;
+    }
+    setIsCreatingEntity(true);
+    try {
+      const createdId = await onCreateCustomer({
+        name,
+        contactEmail: newCustomerEmail.trim() || undefined,
+        contactPhone: newCustomerPhone.trim() || undefined,
+      });
+      setCustomerId(createdId);
+      setSiteId("");
+      setAssetId("");
+      setNewCustomerName("");
+      setNewCustomerEmail("");
+      setNewCustomerPhone("");
+      setCreatingEntity(null);
+      setFieldErrors((prev) => ({ ...prev, customer: "" }));
+      toast.success(`Customer ${name} added`);
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Unable to create customer.",
+      );
+    } finally {
+      setIsCreatingEntity(false);
+    }
+  };
+
+  const handleQuickCreateSite = async () => {
+    if (!onCreateSite || !customerId) return;
+    const name = newSiteName.trim();
+    const addressLine1 = newSiteAddress.trim();
+    const city = newSiteCity.trim();
+    const stateOrProvince = newSiteState.trim();
+    const postalCode = newSitePostal.trim();
+    if (!name || !addressLine1 || !city || !stateOrProvince || !postalCode) {
+      toast.error("Fill in site name, address, city, state, and postal code.");
+      return;
+    }
+    setIsCreatingEntity(true);
+    try {
+      const createdId = await onCreateSite({
+        customerId,
+        name,
+        addressLine1,
+        city,
+        stateOrProvince,
+        postalCode,
+      });
+      setSiteId(createdId);
+      setAssetId("");
+      setNewSiteName("");
+      setNewSiteAddress("");
+      setNewSiteCity("");
+      setNewSiteState("");
+      setNewSitePostal("");
+      setCreatingEntity(null);
+      setFieldErrors((prev) => ({ ...prev, site: "" }));
+      toast.success(`Site ${name} added`);
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Unable to create site.",
+      );
+    } finally {
+      setIsCreatingEntity(false);
+    }
+  };
+
+  const handleQuickCreateAsset = async () => {
+    if (!onCreateAsset || !siteId) return;
+    const name = newAssetName.trim();
+    if (!name) {
+      toast.error("Enter an asset name.");
+      return;
+    }
+    setIsCreatingEntity(true);
+    try {
+      const createdId = await onCreateAsset({
+        siteId,
+        name,
+        assetTag: newAssetTag.trim() || undefined,
+        modelNumber: newAssetModel.trim() || undefined,
+        serialNumber: newAssetSerial.trim() || undefined,
+      });
+      setAssetId(createdId);
+      setNewAssetName("");
+      setNewAssetTag("");
+      setNewAssetModel("");
+      setNewAssetSerial("");
+      setCreatingEntity(null);
+      setFieldErrors((prev) => ({ ...prev, asset: "" }));
+      toast.success(`Asset ${name} added`);
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Unable to create asset.",
+      );
+    } finally {
+      setIsCreatingEntity(false);
+    }
   };
 
   // ── Background isolation (inert & aria-hidden) ──────────────────────────
@@ -761,19 +907,49 @@ export function CreateWorkOrderModal({
 
                 {/* Customer */}
                 <div>
-                  <label
-                    htmlFor="wo-form-customer"
+                  <div
                     style={{
-                      display: "block",
-                      fontSize: "12px",
-                      fontWeight: 600,
-                      color: "#0f172a",
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "baseline",
                       marginBottom: "4px",
                     }}
                   >
-                    Customer Organization{" "}
-                    <span style={{ color: "#b91c1c" }}>*</span>
-                  </label>
+                    <label
+                      htmlFor="wo-form-customer"
+                      style={{
+                        fontSize: "12px",
+                        fontWeight: 600,
+                        color: "#0f172a",
+                      }}
+                    >
+                      Customer Organization{" "}
+                      <span style={{ color: "#b91c1c" }}>*</span>
+                    </label>
+                    {onCreateCustomer && !isTechnicianRole && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setCreatingEntity(
+                            creatingEntity === "customer" ? null : "customer",
+                          )
+                        }
+                        style={{
+                          fontSize: "11px",
+                          fontWeight: 600,
+                          color: "#1d4ed8",
+                          background: "none",
+                          border: "none",
+                          padding: 0,
+                          cursor: "pointer",
+                        }}
+                      >
+                        {creatingEntity === "customer"
+                          ? "Cancel"
+                          : "+ New customer"}
+                      </button>
+                    )}
+                  </div>
                   <select
                     id="wo-form-customer"
                     value={customerId}
@@ -795,6 +971,83 @@ export function CreateWorkOrderModal({
                       </option>
                     ))}
                   </select>
+                  {creatingEntity === "customer" && (
+                    <div
+                      style={{
+                        marginTop: "8px",
+                        padding: "10px",
+                        borderRadius: "6px",
+                        border: "1px solid #e2e8f0",
+                        backgroundColor: "#f8fafc",
+                        display: "grid",
+                        gap: "8px",
+                      }}
+                    >
+                      <input
+                        type="text"
+                        placeholder="Customer name *"
+                        value={newCustomerName}
+                        onChange={(e) => setNewCustomerName(e.target.value)}
+                        style={{
+                          width: "100%",
+                          padding: "7px 10px",
+                          borderRadius: "6px",
+                          border: "1px solid #cbd5e1",
+                          fontSize: "12.5px",
+                          backgroundColor: "#ffffff",
+                        }}
+                      />
+                      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
+                        <input
+                          type="email"
+                          placeholder="Contact email"
+                          value={newCustomerEmail}
+                          onChange={(e) => setNewCustomerEmail(e.target.value)}
+                          style={{
+                            width: "100%",
+                            padding: "7px 10px",
+                            borderRadius: "6px",
+                            border: "1px solid #cbd5e1",
+                            fontSize: "12.5px",
+                            backgroundColor: "#ffffff",
+                          }}
+                        />
+                        <input
+                          type="tel"
+                          placeholder="Contact phone"
+                          value={newCustomerPhone}
+                          onChange={(e) => setNewCustomerPhone(e.target.value)}
+                          style={{
+                            width: "100%",
+                            padding: "7px 10px",
+                            borderRadius: "6px",
+                            border: "1px solid #cbd5e1",
+                            fontSize: "12.5px",
+                            backgroundColor: "#ffffff",
+                          }}
+                        />
+                      </div>
+                      <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>
+                        <button
+                          type="button"
+                          onClick={handleQuickCreateCustomer}
+                          disabled={isCreatingEntity}
+                          style={{
+                            padding: "6px 12px",
+                            borderRadius: "6px",
+                            border: "none",
+                            backgroundColor: "#1d4ed8",
+                            color: "#ffffff",
+                            fontSize: "12px",
+                            fontWeight: 600,
+                            cursor: isCreatingEntity ? "not-allowed" : "pointer",
+                          }}
+                        >
+                          {isCreatingEntity ? "Saving..." : "Add customer"}
+                        </button>
+                      </div>
+                    </div>
+                  )}
                   {fieldErrors.customer && (
                     <div
                       style={{
@@ -810,18 +1063,46 @@ export function CreateWorkOrderModal({
 
                 {/* Facility Site */}
                 <div>
-                  <label
-                    htmlFor="wo-form-site"
+                  <div
                     style={{
-                      display: "block",
-                      fontSize: "12px",
-                      fontWeight: 600,
-                      color: "#0f172a",
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "baseline",
                       marginBottom: "4px",
                     }}
                   >
-                    Facility Site <span style={{ color: "#b91c1c" }}>*</span>
-                  </label>
+                    <label
+                      htmlFor="wo-form-site"
+                      style={{
+                        fontSize: "12px",
+                        fontWeight: 600,
+                        color: "#0f172a",
+                      }}
+                    >
+                      Facility Site <span style={{ color: "#b91c1c" }}>*</span>
+                    </label>
+                    {onCreateSite && !isTechnicianRole && customerId && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setCreatingEntity(
+                            creatingEntity === "site" ? null : "site",
+                          )
+                        }
+                        style={{
+                          fontSize: "11px",
+                          fontWeight: 600,
+                          color: "#1d4ed8",
+                          background: "none",
+                          border: "none",
+                          padding: 0,
+                          cursor: "pointer",
+                        }}
+                      >
+                        {creatingEntity === "site" ? "Cancel" : "+ New site"}
+                      </button>
+                    )}
+                  </div>
                   <select
                     id="wo-form-site"
                     value={siteId}
@@ -863,6 +1144,111 @@ export function CreateWorkOrderModal({
                       </>
                     )}
                   </select>
+                  {creatingEntity === "site" && customerId && (
+                    <div
+                      style={{
+                        marginTop: "8px",
+                        padding: "10px",
+                        borderRadius: "6px",
+                        border: "1px solid #e2e8f0",
+                        backgroundColor: "#f8fafc",
+                        display: "grid",
+                        gap: "8px",
+                      }}
+                    >
+                      <input
+                        type="text"
+                        placeholder="Site name * (e.g. North Depot)"
+                        value={newSiteName}
+                        onChange={(e) => setNewSiteName(e.target.value)}
+                        style={{
+                          width: "100%",
+                          padding: "7px 10px",
+                          borderRadius: "6px",
+                          border: "1px solid #cbd5e1",
+                          fontSize: "12.5px",
+                          backgroundColor: "#ffffff",
+                        }}
+                      />
+                      <input
+                        type="text"
+                        placeholder="Address line 1 *"
+                        value={newSiteAddress}
+                        onChange={(e) => setNewSiteAddress(e.target.value)}
+                        style={{
+                          width: "100%",
+                          padding: "7px 10px",
+                          borderRadius: "6px",
+                          border: "1px solid #cbd5e1",
+                          fontSize: "12.5px",
+                          backgroundColor: "#ffffff",
+                        }}
+                      />
+                      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "8px" }}>
+                        <input
+                          type="text"
+                          placeholder="City *"
+                          value={newSiteCity}
+                          onChange={(e) => setNewSiteCity(e.target.value)}
+                          style={{
+                            width: "100%",
+                            padding: "7px 10px",
+                            borderRadius: "6px",
+                            border: "1px solid #cbd5e1",
+                            fontSize: "12.5px",
+                            backgroundColor: "#ffffff",
+                          }}
+                        />
+                        <input
+                          type="text"
+                          placeholder="State *"
+                          value={newSiteState}
+                          onChange={(e) => setNewSiteState(e.target.value)}
+                          style={{
+                            width: "100%",
+                            padding: "7px 10px",
+                            borderRadius: "6px",
+                            border: "1px solid #cbd5e1",
+                            fontSize: "12.5px",
+                            backgroundColor: "#ffffff",
+                          }}
+                        />
+                        <input
+                          type="text"
+                          placeholder="Postal code *"
+                          value={newSitePostal}
+                          onChange={(e) => setNewSitePostal(e.target.value)}
+                          style={{
+                            width: "100%",
+                            padding: "7px 10px",
+                            borderRadius: "6px",
+                            border: "1px solid #cbd5e1",
+                            fontSize: "12.5px",
+                            backgroundColor: "#ffffff",
+                          }}
+                        />
+                      </div>
+                      <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>
+                        <button
+                          type="button"
+                          onClick={handleQuickCreateSite}
+                          disabled={isCreatingEntity}
+                          style={{
+                            padding: "6px 12px",
+                            borderRadius: "6px",
+                            border: "none",
+                            backgroundColor: "#1d4ed8",
+                            color: "#ffffff",
+                            fontSize: "12px",
+                            fontWeight: 600,
+                            cursor: isCreatingEntity ? "not-allowed" : "pointer",
+                          }}
+                        >
+                          {isCreatingEntity ? "Saving..." : "Add site"}
+                        </button>
+                      </div>
+                    </div>
+                  )}
                   {fieldErrors.site && (
                     <div
                       style={{
@@ -896,9 +1282,34 @@ export function CreateWorkOrderModal({
                     >
                       Target Equipment / Asset
                     </label>
-                    <span style={{ fontSize: "11px", color: "#64748b" }}>
-                      Optional
-                    </span>
+                    <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                      {onCreateAsset && !isTechnicianRole && siteId && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setCreatingEntity(
+                              creatingEntity === "asset" ? null : "asset",
+                            )
+                          }
+                          style={{
+                            fontSize: "11px",
+                            fontWeight: 600,
+                            color: "#1d4ed8",
+                            background: "none",
+                            border: "none",
+                            padding: 0,
+                            cursor: "pointer",
+                          }}
+                        >
+                          {creatingEntity === "asset"
+                            ? "Cancel"
+                            : "+ New asset"}
+                        </button>
+                      )}
+                      <span style={{ fontSize: "11px", color: "#64748b" }}>
+                        Optional
+                      </span>
+                    </div>
                   </div>
                   <select
                     id="wo-form-asset"
@@ -940,6 +1351,97 @@ export function CreateWorkOrderModal({
                       </>
                     )}
                   </select>
+                  {creatingEntity === "asset" && siteId && (
+                    <div
+                      style={{
+                        marginTop: "8px",
+                        padding: "10px",
+                        borderRadius: "6px",
+                        border: "1px solid #e2e8f0",
+                        backgroundColor: "#f8fafc",
+                        display: "grid",
+                        gap: "8px",
+                      }}
+                    >
+                      <input
+                        type="text"
+                        placeholder="Asset name * (e.g. Chiller Unit 04)"
+                        value={newAssetName}
+                        onChange={(e) => setNewAssetName(e.target.value)}
+                        style={{
+                          width: "100%",
+                          padding: "7px 10px",
+                          borderRadius: "6px",
+                          border: "1px solid #cbd5e1",
+                          fontSize: "12.5px",
+                          backgroundColor: "#ffffff",
+                        }}
+                      />
+                      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "8px" }}>
+                        <input
+                          type="text"
+                          placeholder="Asset tag"
+                          value={newAssetTag}
+                          onChange={(e) => setNewAssetTag(e.target.value)}
+                          style={{
+                            width: "100%",
+                            padding: "7px 10px",
+                            borderRadius: "6px",
+                            border: "1px solid #cbd5e1",
+                            fontSize: "12.5px",
+                            backgroundColor: "#ffffff",
+                          }}
+                        />
+                        <input
+                          type="text"
+                          placeholder="Model"
+                          value={newAssetModel}
+                          onChange={(e) => setNewAssetModel(e.target.value)}
+                          style={{
+                            width: "100%",
+                            padding: "7px 10px",
+                            borderRadius: "6px",
+                            border: "1px solid #cbd5e1",
+                            fontSize: "12.5px",
+                            backgroundColor: "#ffffff",
+                          }}
+                        />
+                        <input
+                          type="text"
+                          placeholder="Serial #"
+                          value={newAssetSerial}
+                          onChange={(e) => setNewAssetSerial(e.target.value)}
+                          style={{
+                            width: "100%",
+                            padding: "7px 10px",
+                            borderRadius: "6px",
+                            border: "1px solid #cbd5e1",
+                            fontSize: "12.5px",
+                            backgroundColor: "#ffffff",
+                          }}
+                        />
+                      </div>
+                      <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>
+                        <button
+                          type="button"
+                          onClick={handleQuickCreateAsset}
+                          disabled={isCreatingEntity}
+                          style={{
+                            padding: "6px 12px",
+                            borderRadius: "6px",
+                            border: "none",
+                            backgroundColor: "#1d4ed8",
+                            color: "#ffffff",
+                            fontSize: "12px",
+                            fontWeight: 600,
+                            cursor: isCreatingEntity ? "not-allowed" : "pointer",
+                          }}
+                        >
+                          {isCreatingEntity ? "Saving..." : "Add asset"}
+                        </button>
+                      </div>
+                    </div>
+                  )}
                   <div
                     style={{
                       fontSize: "11px",

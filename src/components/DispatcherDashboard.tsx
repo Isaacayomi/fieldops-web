@@ -145,6 +145,7 @@ function DispatchDashboardContent() {
     activeMembership,
     activeRole,
     client,
+    backendClient,
     refreshSession,
   } = useSession();
   const toast = useToast();
@@ -2770,6 +2771,33 @@ function DispatchDashboardContent() {
           activeRole={activeRole}
           orgTimezone={orgTimezone}
           onSubmitCreate={handleCreateWorkOrder}
+          onCreateCustomer={
+            backendClient.hasAccessToken()
+              ? async (input) => {
+                  const { customer } = await backendClient.createCustomer(input);
+                  await refreshData();
+                  return customer.id;
+                }
+              : undefined
+          }
+          onCreateSite={
+            backendClient.hasAccessToken()
+              ? async (input) => {
+                  const { site } = await backendClient.createSite(input);
+                  await refreshData();
+                  return site.id;
+                }
+              : undefined
+          }
+          onCreateAsset={
+            backendClient.hasAccessToken()
+              ? async (input) => {
+                  const { asset } = await backendClient.createAsset(input);
+                  await refreshData();
+                  return asset.id;
+                }
+              : undefined
+          }
         />
 
         {/* Reassign / Assign Technician Dialog */}
