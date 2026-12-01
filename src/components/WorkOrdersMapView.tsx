@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState, useMemo } from "react";
 import type { WorkOrder, Site, Technician, Customer } from "@fieldops/shared";
+import { useToast } from "./ToastProvider";
 
 export interface WorkOrdersMapViewProps {
   workOrders: WorkOrder[];
@@ -28,6 +29,7 @@ export function WorkOrdersMapView({
   selectedWoId,
   onSelectWorkOrder,
 }: WorkOrdersMapViewProps) {
+  const toast = useToast();
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<any>(null);
   const markersRef = useRef<any[]>([]);
@@ -35,6 +37,10 @@ export function WorkOrdersMapView({
   const [leafletReady, setLeafletReady] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [activeSiteId, setActiveSiteId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (loadError) toast.error(loadError);
+  }, [loadError, toast]);
 
   // Group work orders by site with valid coordinates
   const { geocodedSites, unmappedWorkOrders } = useMemo(() => {
@@ -446,20 +452,6 @@ export function WorkOrdersMapView({
           </div>
         </div>
       </div>
-
-      {loadError && (
-        <div
-          style={{
-            padding: "12px 16px",
-            backgroundColor: "#fef2f2",
-            color: "#991b1b",
-            fontSize: "13px",
-            borderBottom: "1px solid #fecaca",
-          }}
-        >
-          {loadError}
-        </div>
-      )}
 
       {/* Main View Split: Site Cards List + Map View */}
       {geocodedSites.length === 0 ? (

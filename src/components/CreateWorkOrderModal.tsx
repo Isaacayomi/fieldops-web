@@ -12,6 +12,7 @@ import type {
   CreateWorkOrderDto,
 } from "@fieldops/shared";
 import { getEndOfDayIso } from "@fieldops/shared";
+import { useToast } from "./ToastProvider";
 
 // ---------------------------------------------------------------------------
 // Props
@@ -184,9 +185,9 @@ export function CreateWorkOrderModal({
   const [selectedTechId, setSelectedTechId] = useState("");
 
   // Validation & Submission States
+  const toast = useToast();
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submissionError, setSubmissionError] = useState<string | null>(null);
 
   // Active technicians only
   const availableTechnicians = technicians.filter((t) => t.isActive !== false);
@@ -218,8 +219,7 @@ export function CreateWorkOrderModal({
       setChecklistTemplateId("");
       setSelectedTechId("");
       setFieldErrors({});
-      setSubmissionError(null);
-      setIsSubmitting(false);
+        setIsSubmitting(false);
     }
   }, [isOpen]);
 
@@ -366,12 +366,13 @@ export function CreateWorkOrderModal({
     }
 
     setFieldErrors(errors);
+    const firstError = Object.values(errors)[0];
+    if (firstError) toast.error(firstError);
     return Object.keys(errors).length === 0;
   };
 
   // ── Save as Draft Handler ────────────────────────────────────────────────
   const handleSaveDraft = async () => {
-    setSubmissionError(null);
     if (!validateForm()) return;
 
     const dto: CreateWorkOrderDto = {
@@ -391,10 +392,8 @@ export function CreateWorkOrderModal({
       await onSubmitCreate(dto, false);
       handleDismiss();
     } catch (err: any) {
-      setSubmissionError(
-        err.message ||
-          "Failed to create draft work order. Your entered details have been preserved.",
-      );
+      const message = err.message || "Failed to create draft work order. Your entered details have been preserved.";
+      toast.error(message);
     } finally {
       setIsSubmitting(false);
     }
@@ -402,7 +401,6 @@ export function CreateWorkOrderModal({
 
   // ── Advance to Dispatch Step ─────────────────────────────────────────────
   const handleProceedToDispatch = () => {
-    setSubmissionError(null);
     if (!validateForm()) return;
 
     // Pre-select first available technician if not already selected
@@ -415,21 +413,19 @@ export function CreateWorkOrderModal({
 
   // ── Confirm & Dispatch Handler ───────────────────────────────────────────
   const handleConfirmDispatch = async () => {
-    setSubmissionError(null);
 
     if (!selectedTechId) {
-      setFieldErrors({
-        technician: "Select a technician to dispatch this work order.",
-      });
+      const message = "Select a technician to dispatch this work order.";
+      setFieldErrors({ technician: message });
+      toast.error(message);
       return;
     }
 
     const techObj = technicians.find((t) => t.id === selectedTechId);
     if (!techObj || techObj.isActive === false) {
-      setFieldErrors({
-        technician:
-          "The selected technician is unavailable. Choose an active technician.",
-      });
+      const message = "The selected technician is unavailable. Choose an active technician.";
+      setFieldErrors({ technician: message });
+      toast.error(message);
       return;
     }
 
@@ -450,10 +446,8 @@ export function CreateWorkOrderModal({
       await onSubmitCreate(dto, true);
       handleDismiss();
     } catch (err: any) {
-      setSubmissionError(
-        err.message ||
-          "Dispatch request failed. The work order was not created. Your entered values have been preserved.",
-      );
+      const message = err.message || "Dispatch request failed. The work order was not created. Your entered values have been preserved.";
+      toast.error(message);
     } finally {
       setIsSubmitting(false);
     }
@@ -622,26 +616,6 @@ export function CreateWorkOrderModal({
                 Technicians do not have permission to create or dispatch work
                 orders.
               </span>
-            </div>
-          )}
-
-          {/* General Submission Error Banner */}
-          {submissionError && (
-            <div
-              style={{
-                padding: "12px 14px",
-                backgroundColor: "#fef2f2",
-                border: "1px solid #fecaca",
-                borderRadius: "6px",
-                color: "#b91c1c",
-                fontSize: "13px",
-                display: "flex",
-                alignItems: "flex-start",
-                gap: "8px",
-              }}
-            >
-              <AlertTriangleIcon size={16} style={{ marginTop: "2px" }} />
-              <div style={{ flex: 1, lineHeight: 1.4 }}>{submissionError}</div>
             </div>
           )}
 

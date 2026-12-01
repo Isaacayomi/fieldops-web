@@ -5,6 +5,7 @@ import "./landing/landing.css";
 import { OrganizationProvider } from "../context/OrganizationContext";
 import { SessionProvider } from "../context/SessionContext";
 import DashboardShell from "../components/DashboardShell";
+import { ToastProvider } from "../components/ToastProvider";
 
 export const metadata: Metadata = {
   title: "FieldOps — Operations & Dispatch Console",
@@ -20,13 +21,15 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body>
-        <OrganizationProvider>
-          <SessionProvider>
-            <Suspense fallback={null}>
-              <DashboardShell>{children}</DashboardShell>
-            </Suspense>
-          </SessionProvider>
-        </OrganizationProvider>
+        <ToastProvider>
+          <OrganizationProvider>
+            <SessionProvider>
+              <Suspense fallback={null}>
+                <DashboardShell>{children}</DashboardShell>
+              </Suspense>
+            </SessionProvider>
+          </OrganizationProvider>
+        </ToastProvider>
       </body>
     </html>
   );

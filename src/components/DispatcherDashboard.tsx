@@ -29,6 +29,7 @@ import { CreateWorkOrderModal } from "../components/CreateWorkOrderModal";
 import { WorkOrdersMapView } from "../components/WorkOrdersMapView";
 import { useSearchParams } from "next/navigation";
 import { AppDropdown } from "../components/AppDropdown";
+import { useToast } from "../components/ToastProvider";
 
 export type TriageCategory =
   | "all"
@@ -146,6 +147,7 @@ function DispatchDashboardContent() {
     client,
     refreshSession,
   } = useSession();
+  const toast = useToast();
 
   const orgTimezone = activeMembership?.timezone || "Africa/Lagos";
 
@@ -229,12 +231,7 @@ function DispatchDashboardContent() {
     null,
   );
   const [isUnassigning, setIsUnassigning] = useState<boolean>(false);
-  const [unassignError, setUnassignError] = useState<string | null>(null);
   const [blockDetailsWo, setBlockDetailsWo] = useState<WorkOrder | null>(null);
-  const [toastMessage, setToastMessage] = useState<{
-    text: string;
-    type: "success" | "info" | "error";
-  } | null>(null);
 
   // View mode: 'list' (default) or 'map'
   const [viewMode, setViewMode] = useState<"list" | "map">("list");
@@ -318,14 +315,15 @@ function DispatchDashboardContent() {
     setActiveMenuWoId(null);
   }, [activeTriage]);
 
-  // Auto-dismiss toast after 4 seconds
   useEffect(() => {
-    if (!toastMessage) return;
-    const timer = setTimeout(() => {
-      setToastMessage(null);
-    }, 4000);
-    return () => clearTimeout(timer);
-  }, [toastMessage]);
+    if (sessionStatus === "error") {
+      toast.error(
+        sessionError || "Failed to authenticate session with the server.",
+        { label: "Retry connection", onClick: refreshSession },
+      );
+    }
+  }, [sessionStatus, sessionError, toast, refreshSession]);
+
 
   // Global escape and pointer-down listener for dismissing menus and dialogs
   useEffect(() => {
@@ -405,12 +403,9 @@ function DispatchDashboardContent() {
       ? technicians.find((t) => t.id === dto.assignedTechnicianId)
       : null;
 
-    setToastMessage({
-      text: isDispatch
+    toast.success(isDispatch
         ? `Work order ${created.reference} created and dispatched to ${tech?.name || "technician"}.`
-        : `Draft work order ${created.reference} created in unassigned queue.`,
-      type: "success",
-    });
+        : `Draft work order ${created.reference} created in unassigned queue.`);
 
     await refreshData();
     setSelectedWo(created);
@@ -771,19 +766,13 @@ function DispatchDashboardContent() {
     setActiveMenuWoId(null);
     try {
       await client.updateWorkOrderStatus(wo.id, { status: "Closed" });
-      setToastMessage({
-        text: `Work order ${wo.reference} closed successfully.`,
-        type: "success",
-      });
+      toast.success(`Work order ${wo.reference} closed successfully.`);
       await refreshData();
       if (selectedWo?.id === wo.id) {
         setSelectedWo((prev) => (prev ? { ...prev, status: "Closed" } : null));
       }
     } catch (err: any) {
-      setToastMessage({
-        text: `Failed to close work order: ${err.message}`,
-        type: "error",
-      });
+      toast.error(`Failed to close work order: ${err.message}`);
     }
   };
 
@@ -799,10 +788,7 @@ function DispatchDashboardContent() {
       const assignedTech = technicians.find(
         (t) => t.id === selectedTechForAssign,
       );
-      setToastMessage({
-        text: `${assignModalWo.reference} assigned to ${assignedTech?.name || "technician"}.`,
-        type: "success",
-      });
+      toast.success(`${assignModalWo.reference} assigned to ${assignedTech?.name || "technician"}.`);
       setAssignModalWo(null);
       await refreshData();
       if (selectedWo?.id === assignModalWo.id) {
@@ -818,10 +804,7 @@ function DispatchDashboardContent() {
         );
       }
     } catch (err: any) {
-      setToastMessage({
-        text: `Failed to assign technician: ${err.message}`,
-        type: "error",
-      });
+      toast.error(`Failed to assign technician: ${err.message}`);
     } finally {
       setIsAssigning(false);
     }
@@ -829,15 +812,11 @@ function DispatchDashboardContent() {
 
   const handleUnassignTechnician = async (wo: WorkOrder) => {
     setIsUnassigning(true);
-    setUnassignError(null);
     try {
       await client.assignWorkOrder(wo.id, {
         technicianId: null,
       });
-      setToastMessage({
-        text: `Technician unassigned from ${wo.reference}. Status reverted to Draft.`,
-        type: "success",
-      });
+      toast.success(`Technician unassigned from ${wo.reference}. Status reverted to Draft.`);
       setUnassignModalWo(null);
       await refreshData();
       if (selectedWo?.id === wo.id) {
@@ -854,11 +833,7 @@ function DispatchDashboardContent() {
       }
     } catch (err: any) {
       const msg = err?.message || "Failed to unassign technician";
-      setUnassignError(msg);
-      setToastMessage({
-        text: `Failed to unassign technician: ${msg}`,
-        type: "error",
-      });
+      toast.error(`Failed to unassign technician: ${msg}`);
       throw err;
     } finally {
       setIsUnassigning(false);
@@ -1086,47 +1061,6 @@ function DispatchDashboardContent() {
             </button>
           </div>
         </div>
-
-        {/* Session Error State */}
-        {sessionStatus === "error" && (
-          <div
-            role="alert"
-            style={{
-              backgroundColor: "#fef2f2",
-              border: "1px solid #fecaca",
-              borderRadius: "var(--radius-md, 6px)",
-              padding: "12px 16px",
-              marginBottom: "16px",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-            }}
-          >
-            <div
-              style={{ fontSize: "13px", color: "#991b1b", fontWeight: 500 }}
-            >
-              <strong>Session Error:</strong>{" "}
-              {sessionError ||
-                "Failed to authenticate session with the server."}
-            </div>
-            <button
-              type="button"
-              onClick={refreshSession}
-              style={{
-                padding: "6px 12px",
-                backgroundColor: "#ffffff",
-                border: "1px solid #f87171",
-                borderRadius: "var(--radius-sm, 4px)",
-                fontSize: "12px",
-                fontWeight: 600,
-                color: "#991b1b",
-                cursor: "pointer",
-              }}
-            >
-              Retry Connection
-            </button>
-          </div>
-        )}
 
         {/* Unknown Role Restriction Notice */}
         {activeRole === "unknown" && sessionStatus === "ready" && (
@@ -3166,22 +3100,6 @@ function DispatchDashboardContent() {
                 </div>
               </div>
 
-              {unassignError && (
-                <div
-                  style={{
-                    marginBottom: "16px",
-                    padding: "10px 14px",
-                    backgroundColor: "#fef2f2",
-                    border: "1px solid #fecaca",
-                    borderRadius: "6px",
-                    color: "#b91c1c",
-                    fontSize: "12px",
-                  }}
-                >
-                  {unassignError}
-                </div>
-              )}
-
               <div
                 style={{
                   display: "flex",
@@ -3425,72 +3343,6 @@ function DispatchDashboardContent() {
           </div>
         )}
 
-        {/* Toast Feedback Notification */}
-        {toastMessage && (
-          <div
-            role="status"
-            aria-live="polite"
-            style={{
-              position: "fixed",
-              bottom: "24px",
-              right: "24px",
-              backgroundColor:
-                toastMessage.type === "error"
-                  ? "#fef2f2"
-                  : toastMessage.type === "success"
-                    ? "#f0fdf4"
-                    : "#eff6ff",
-              border: `1px solid ${
-                toastMessage.type === "error"
-                  ? "#fecaca"
-                  : toastMessage.type === "success"
-                    ? "#bbf7d0"
-                    : "#bfdbfe"
-              }`,
-              color:
-                toastMessage.type === "error"
-                  ? "#991b1b"
-                  : toastMessage.type === "success"
-                    ? "#166534"
-                    : "#1e40af",
-              padding: "12px 18px",
-              borderRadius: "var(--radius-md, 6px)",
-              boxShadow:
-                "0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)",
-              zIndex: 1000,
-              display: "flex",
-              alignItems: "center",
-              gap: "10px",
-              fontSize: "13px",
-              fontWeight: 500,
-              maxWidth: "420px",
-            }}
-          >
-            <span>
-              {toastMessage.type === "error"
-                ? "❌"
-                : toastMessage.type === "success"
-                  ? "✓"
-                  : "ℹ️"}
-            </span>
-            <span style={{ flex: 1 }}>{toastMessage.text}</span>
-            <button
-              type="button"
-              onClick={() => setToastMessage(null)}
-              aria-label="Dismiss message"
-              style={{
-                background: "none",
-                border: "none",
-                color: "inherit",
-                cursor: "pointer",
-                fontSize: "14px",
-                padding: "0 4px",
-              }}
-            >
-              ✕
-            </button>
-          </div>
-        )}
       </div>
 
       {/* Section 3: Work Order Inspector Drawer (rendered outside content wrapper as sibling) */}
@@ -3513,10 +3365,7 @@ function DispatchDashboardContent() {
         onAssignTechnician={async (wo, techId) => {
           await client.assignWorkOrder(wo.id, { technicianId: techId });
           const tech = technicians.find((t) => t.id === techId);
-          setToastMessage({
-            text: `${wo.reference} assigned to ${tech?.name || "technician"}.`,
-            type: "success",
-          });
+          toast.success(`${wo.reference} assigned to ${tech?.name || "technician"}.`);
           await refreshData();
           setSelectedWo((prev) =>
             prev && prev.id === wo.id
@@ -3531,10 +3380,7 @@ function DispatchDashboardContent() {
         }}
         onCloseWorkOrder={async (wo) => {
           await client.updateWorkOrderStatus(wo.id, { status: "Closed" });
-          setToastMessage({
-            text: `Work order ${wo.reference} closed successfully.`,
-            type: "success",
-          });
+          toast.success(`Work order ${wo.reference} closed successfully.`);
           await refreshData();
           setSelectedWo((prev) =>
             prev && prev.id === wo.id
@@ -3549,10 +3395,7 @@ function DispatchDashboardContent() {
         }}
         onCancelWorkOrder={async (wo, reason) => {
           await client.cancelWorkOrder(wo.id, { cancellationReason: reason });
-          setToastMessage({
-            text: `Work order ${wo.reference} cancelled.`,
-            type: "info",
-          });
+          toast.success(`Work order ${wo.reference} cancelled.`);
           await refreshData();
           setSelectedWo((prev) =>
             prev && prev.id === wo.id

@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -12,46 +12,115 @@ import {
   ShieldCheck,
   Wrench,
 } from "lucide-react";
+import { useOrganization } from "../context/OrganizationContext";
 import { useSession } from "../context/SessionContext";
+import { useToast } from "./ToastProvider";
 
 type AuthMode = "sign-in" | "sign-up";
 
 export default function AuthPage({ initialMode }: { initialMode: AuthMode }) {
   const [mode, setMode] = useState<AuthMode>(initialMode);
+  const [activeSlide, setActiveSlide] = useState(0);
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
-  const { client, refreshSession } = useSession();
+  const toast = useToast();
+  const { backendClient, refreshSession } = useSession();
+  const { setActiveOrgId } = useOrganization();
   const router = useRouter();
   const isSignUp = mode === "sign-up";
+  const slides = [
+    {
+      eyebrow: "ACTIVE WORK ORDERS",
+      title: "Field work, connected.",
+      description:
+        "Plan each job, support your team in the field, and keep every closeout backed by proof.",
+      metric: "24",
+      metricLabel: "Jobs on track",
+      cardTitle: "Pump inspection",
+      cardDetail: "North Depot · On site",
+      avatar: "AB",
+      person: "Amina Bello",
+      role: "Technician · Active",
+      footer: "Every update, in one place",
+    },
+    {
+      eyebrow: "TEAM IN THE FIELD",
+      title: "Keep every crew in sync.",
+      description:
+        "Give technicians clear assignments and keep dispatch up to date from every site.",
+      metric: "18",
+      metricLabel: "Technicians active",
+      cardTitle: "Generator service",
+      cardDetail: "East Plant · En route",
+      avatar: "CO",
+      person: "Chika Okafor",
+      role: "Technician · En route",
+      footer: "Your team, at a glance",
+    },
+    {
+      eyebrow: "PROOF OF COMPLETION",
+      title: "Close every job with confidence.",
+      description:
+        "Bring notes, inspections, and evidence together so every closeout is ready to review.",
+      metric: "96%",
+      metricLabel: "Jobs completed",
+      cardTitle: "Pressure test",
+      cardDetail: "West Depot · Completed",
+      avatar: "TM",
+      person: "Tunde Musa",
+      role: "Technician · Complete",
+      footer: "Every closeout, accounted for",
+    },
+  ];
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setActiveSlide((current) => (current + 1) % slides.length);
+    }, 5000);
+    return () => window.clearInterval(timer);
+  }, [slides.length]);
+
+  const slide = slides[activeSlide];
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setError("");
-    setMessage("");
-
-    if (isSignUp) {
-      setMessage(
-        "Account creation is not connected in this preview yet. Switch to sign in to open the demo console.",
-      );
-      return;
-    }
+    const formData = new FormData(event.currentTarget);
+    const email = String(formData.get("email") ?? "").trim();
+    const password = String(formData.get("password") ?? "");
 
     setIsSubmitting(true);
     try {
-      const session = await client.getSession();
-      await client.logSignIn({
-        userId: session.user.id,
-        organizationId:
-          session.activeOrganizationId ??
-          session.memberships[0]?.organizationId ??
-          "org-delta",
-      });
+      if (isSignUp) {
+        const firstName = String(formData.get("firstName") ?? "").trim();
+        const lastName = String(formData.get("lastName") ?? "").trim();
+        const organizationName = String(
+          formData.get("organizationName") ?? "",
+        ).trim();
+
+        const result = await backendClient.register({
+          email,
+          password,
+          firstName,
+          lastName,
+          organizationName,
+        });
+        setActiveOrgId(result.organization.id);
+      } else {
+        const result = await backendClient.login({ email, password });
+        if (result.memberships[0]) {
+          setActiveOrgId(result.memberships[0].organizationId);
+        }
+      }
+
       await refreshSession();
+      toast.success(isSignUp ? "Your account is ready." : "Signed in successfully.");
       router.push("/dashboard");
-    } catch {
-      setError("We could not open your workspace. Please try again.");
+    } catch (err) {
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : "We could not open your workspace. Please try again.",
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -73,16 +142,16 @@ export default function AuthPage({ initialMode }: { initialMode: AuthMode }) {
 
         <div className="auth-product-visual" aria-hidden="true">
           <div className="auth-product-topline">
-            <span>ACTIVE WORK ORDERS</span>
+            <span>{slide.eyebrow}</span>
             <span className="auth-live">
               <i /> Live
             </span>
           </div>
           <div className="auth-visual-metric">
             <div>
-              <span>Jobs on track</span>
+              <span>{slide.metricLabel}</span>
               <strong>
-                24 <small>/ 28</small>
+                {slide.metric} <small>/ 28</small>
               </strong>
             </div>
             <span className="auth-metric-check">
@@ -95,37 +164,40 @@ export default function AuthPage({ initialMode }: { initialMode: AuthMode }) {
               <Wrench size={14} />
             </span>
             <span>
-              <strong>Pump inspection</strong>
-              <small>North Depot · On site</small>
+              <strong>{slide.cardTitle}</strong>
+              <small>{slide.cardDetail}</small>
             </span>
             <i />
           </div>
           <div className="auth-work-card auth-work-card-two">
-            <span className="auth-avatar">AB</span>
+            <span className="auth-avatar">{slide.avatar}</span>
             <span>
-              <strong>Amina Bello</strong>
-              <small>Technician · Active</small>
+              <strong>{slide.person}</strong>
+              <small>{slide.role}</small>
             </span>
             <Check size={14} />
           </div>
           <div className="auth-visual-foot">
             <span>
-              <ShieldCheck size={15} /> Every update, in one place
+              <ShieldCheck size={15} /> {slide.footer}
             </span>
             <span>FIELDOPS WORKSPACE</span>
           </div>
         </div>
 
         <div className="auth-showcase-copy">
-          <h1>Field work, connected.</h1>
-          <p>
-            Plan each job, support your team in the field, and keep every
-            closeout backed by proof.
-          </p>
-          <div className="auth-pagination" aria-hidden="true">
-            <i />
-            <i />
-            <i />
+          <h1 key={`title-${activeSlide}`}>{slide.title}</h1>
+          <p key={`description-${activeSlide}`}>{slide.description}</p>
+          <div className="auth-pagination" aria-label="Showcase slides">
+            {slides.map((item, index) => (
+              <button
+                key={item.title}
+                type="button"
+                aria-label={`Show slide ${index + 1}`}
+                aria-current={index === activeSlide ? "true" : undefined}
+                onClick={() => setActiveSlide(index)}
+              />
+            ))}
           </div>
         </div>
         <span className="auth-showcase-caption">
@@ -170,8 +242,6 @@ export default function AuthPage({ initialMode }: { initialMode: AuthMode }) {
               className={isSignUp ? "is-active" : ""}
               onClick={() => {
                 setMode("sign-up");
-                setMessage("");
-                setError("");
               }}
             >
               Sign up
@@ -183,8 +253,6 @@ export default function AuthPage({ initialMode }: { initialMode: AuthMode }) {
               className={!isSignUp ? "is-active" : ""}
               onClick={() => {
                 setMode("sign-in");
-                setMessage("");
-                setError("");
               }}
             >
               Sign in
@@ -193,26 +261,38 @@ export default function AuthPage({ initialMode }: { initialMode: AuthMode }) {
 
           <form className="auth-form" onSubmit={handleSubmit}>
             {isSignUp && (
-              <div className="auth-name-fields">
+              <>
+                <div className="auth-name-fields">
+                  <label>
+                    First name
+                    <input
+                      autoComplete="given-name"
+                      name="firstName"
+                      placeholder="Alex"
+                      required
+                    />
+                  </label>
+                  <label>
+                    Last name
+                    <input
+                      autoComplete="family-name"
+                      name="lastName"
+                      placeholder="Morgan"
+                      required
+                    />
+                  </label>
+                </div>
                 <label>
-                  First name
+                  Organization name
                   <input
-                    autoComplete="given-name"
-                    name="firstName"
-                    placeholder="Alex"
+                    autoComplete="organization"
+                    name="organizationName"
+                    placeholder="Apex Field Services"
+                    minLength={2}
                     required
                   />
                 </label>
-                <label>
-                  Last name
-                  <input
-                    autoComplete="family-name"
-                    name="lastName"
-                    placeholder="Morgan"
-                    required
-                  />
-                </label>
-              </div>
+              </>
             )}
             <label>
               Work email
@@ -252,16 +332,6 @@ export default function AuthPage({ initialMode }: { initialMode: AuthMode }) {
                 : "By continuing, you agree to our "}
               <strong>Privacy Policy</strong> and <strong>Terms</strong>.
             </p>
-            {message && (
-              <p className="auth-message" role="status">
-                {message}
-              </p>
-            )}
-            {error && (
-              <p className="auth-error" role="alert">
-                {error}
-              </p>
-            )}
             <button
               className="auth-submit"
               type="submit"

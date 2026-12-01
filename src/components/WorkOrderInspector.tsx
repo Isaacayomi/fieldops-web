@@ -58,6 +58,7 @@ import {
   type ChecklistResponse,
   parseSignaturePaths,
 } from "@fieldops/shared";
+import { useToast } from "./ToastProvider";
 
 // ---------------------------------------------------------------------------
 // Focus-trap helpers
@@ -498,7 +499,7 @@ export function WorkOrderInspector({
     workOrder?.assignedTechnicianId || "",
   );
   const [actionLoading, setActionLoading] = useState(false);
-  const [actionError, setActionError] = useState<string | null>(null);
+  const toast = useToast();
 
   // Step 3C Cancellation modal state
   const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
@@ -510,7 +511,6 @@ export function WorkOrderInspector({
   // Unassign technician modal state
   const [isUnassignModalOpen, setIsUnassignModalOpen] = useState(false);
   const [unassignLoading, setUnassignLoading] = useState(false);
-  const [unassignError, setUnassignError] = useState<string | null>(null);
 
   // Step 3E Lightbox state
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
@@ -523,13 +523,11 @@ export function WorkOrderInspector({
     if (workOrder) {
       setSelectedTechId(workOrder.assignedTechnicianId || "");
       setIsAssigningMode(false);
-      setActionError(null);
-      setIsCancelModalOpen(false);
+        setIsCancelModalOpen(false);
       setCancelReason("");
       setCancelError(null);
       setIsUnassignModalOpen(false);
       setUnassignLoading(false);
-      setUnassignError(null);
       setLightboxIndex(null);
     }
   }, [workOrder?.id, workOrder?.assignedTechnicianId]);
@@ -801,13 +799,12 @@ export function WorkOrderInspector({
   const handleConfirmAssignment = async () => {
     if (!selectedTechId || !onAssignTechnician) return;
     setActionLoading(true);
-    setActionError(null);
     try {
       await onAssignTechnician(workOrder, selectedTechId);
       setIsAssigningMode(false);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Assignment failed";
-      setActionError(msg);
+      toast.error(msg);
     } finally {
       setActionLoading(false);
     }
@@ -816,12 +813,11 @@ export function WorkOrderInspector({
   const handleConfirmClose = async () => {
     if (!onCloseWorkOrder) return;
     setActionLoading(true);
-    setActionError(null);
     try {
       await onCloseWorkOrder(workOrder);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Close operation failed";
-      setActionError(msg);
+      toast.error(msg);
     } finally {
       setActionLoading(false);
     }
@@ -831,6 +827,7 @@ export function WorkOrderInspector({
     const trimmed = cancelReason.trim();
     if (!trimmed) {
       setCancelError("Please state the operational reason for cancellation.");
+      toast.error("Please state the operational reason for cancellation.");
       return;
     }
     if (!onCancelWorkOrder) return;
@@ -844,6 +841,7 @@ export function WorkOrderInspector({
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Cancellation failed";
       setCancelError(msg);
+      toast.error(msg);
     } finally {
       setCancelLoading(false);
     }
@@ -3139,26 +3137,6 @@ export function WorkOrderInspector({
           )}
         </div>
 
-        {/* ── Action Feedback / Error Banner ─────────────────────────────── */}
-        {actionError && (
-          <div
-            style={{
-              padding: "10px 24px",
-              backgroundColor: "#fef2f2",
-              borderTop: "1px solid #fecaca",
-              color: "#b91c1c",
-              fontSize: "12px",
-              fontWeight: 500,
-              display: "flex",
-              alignItems: "center",
-              gap: "6px",
-            }}
-          >
-            <AlertTriangleIcon size={14} />
-            <span>{actionError}</span>
-          </div>
-        )}
-
         {/* ── Fixed Footer Action Bar ────────────────────────────────────── */}
         <footer
           style={{
@@ -3547,20 +3525,7 @@ export function WorkOrderInspector({
                   resize: "vertical",
                 }}
               />
-              {cancelError && (
-                <div
-                  style={{
-                    fontSize: "12px",
-                    color: "#dc2626",
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "4px",
-                  }}
-                >
-                  <AlertTriangleIcon size={14} />
-                  <span>{cancelError}</span>
-                </div>
-              )}
+
             </div>
 
             <div
@@ -3754,22 +3719,6 @@ export function WorkOrderInspector({
               </div>
             </div>
 
-            {unassignError && (
-              <div
-                style={{
-                  margin: "12px 24px 0",
-                  padding: "10px 14px",
-                  backgroundColor: "#fef2f2",
-                  border: "1px solid #fecaca",
-                  borderRadius: "6px",
-                  color: "#b91c1c",
-                  fontSize: "12px",
-                }}
-              >
-                {unassignError}
-              </div>
-            )}
-
             <div
               style={{
                 padding: "16px 24px",
@@ -3805,15 +3754,10 @@ export function WorkOrderInspector({
                   if (!onUnassignTechnician) return;
                   try {
                     setUnassignLoading(true);
-                    setUnassignError(null);
                     await onUnassignTechnician(workOrder);
                     setIsUnassignModalOpen(false);
-                  } catch (err: unknown) {
-                    setUnassignError(
-                      err instanceof Error
-                        ? err.message
-                        : "Failed to unassign technician",
-                    );
+                  } catch {
+                    // The dashboard action reports this failure through its toast.
                   } finally {
                     setUnassignLoading(false);
                   }
