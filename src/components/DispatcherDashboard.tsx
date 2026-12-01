@@ -227,6 +227,10 @@ function DispatchDashboardContent() {
   // Section 4: ref to the + Work Order trigger button for focus restoration
   const createButtonRef = useRef<HTMLButtonElement>(null);
   const [activeMenuWoId, setActiveMenuWoId] = useState<string | null>(null);
+  const [activeMenuAnchor, setActiveMenuAnchor] = useState<{
+    top: number;
+    right: number;
+  } | null>(null);
   const [assignModalWo, setAssignModalWo] = useState<WorkOrder | null>(null);
   const [selectedTechForAssign, setSelectedTechForAssign] =
     useState<string>("");
@@ -242,6 +246,25 @@ function DispatchDashboardContent() {
 
   // Section 4 Create Work Order modal state
   const [showCreateModal, setShowCreateModal] = useState(false);
+
+  // Team & Members modal state
+  const [showTeamModal, setShowTeamModal] = useState(false);
+  const [teamMembers, setTeamMembers] = useState<
+    Array<{
+      id: string;
+      userId: string;
+      role: string;
+      status: string;
+      user: { firstName: string; lastName: string; email: string };
+    }>
+  >([]);
+  const [loadingTeam, setLoadingTeam] = useState(false);
+  const [memberEmail, setMemberEmail] = useState("");
+  const [memberRole, setMemberRole] = useState<
+    "TECHNICIAN" | "DISPATCHER" | "MANAGER" | "OWNER"
+  >("TECHNICIAN");
+  const [addingMember, setAddingMember] = useState(false);
+  const [teamError, setTeamError] = useState<string | null>(null);
 
   // Organization Activity Feed state
   const [showActivityDrawer, setShowActivityDrawer] = useState(false);
@@ -340,11 +363,20 @@ function DispatchDashboardContent() {
         setUnassignModalWo(null);
         setBlockDetailsWo(null);
         setShowActivityDrawer(false);
+        setShowTeamModal(false);
       }
     };
-    const handlePointerDown = () => {
+    const handlePointerDown = (e: PointerEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target?.closest("[data-wo-menu-trigger]") ||
+        target?.closest("[data-wo-action-menu]")
+      ) {
+        return;
+      }
       if (activeMenuWoId) {
         setActiveMenuWoId(null);
+        setActiveMenuAnchor(null);
       }
     };
 
@@ -992,6 +1024,55 @@ function DispatchDashboardContent() {
           </div>
 
           <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+            {(activeRole === "owner" || activeRole === "manager") && (
+              <button
+                type="button"
+                onClick={async () => {
+                  setTeamError(null);
+                  setShowTeamModal(true);
+                  if (backendClient.hasAccessToken()) {
+                    setLoadingTeam(true);
+                    try {
+                      const res = await backendClient.listMembers();
+                      setTeamMembers(res.members);
+                    } catch (err) {
+                      setTeamError(
+                        err instanceof Error
+                          ? err.message
+                          : "Unable to load organization members.",
+                      );
+                    } finally {
+                      setLoadingTeam(false);
+                    }
+                  }
+                }}
+                aria-label="Manage Team Members"
+                style={{
+                  backgroundColor: "#ffffff",
+                  color: "#0f172a",
+                  border: "1px solid #cbd5e1",
+                  padding: "8px 14px",
+                  borderRadius: "var(--radius-md, 6px)",
+                  fontWeight: 600,
+                  fontSize: "13px",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "6px",
+                  cursor: "pointer",
+                  boxShadow: "0 1px 2px rgba(15, 23, 42, 0.05)",
+                  transition: "background-color 120ms ease",
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.backgroundColor = "#f8fafc";
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.backgroundColor = "#ffffff";
+                }}
+              >
+                <span>Team</span>
+              </button>
+            )}
+
             <button
               type="button"
               onClick={() => setShowActivityDrawer(true)}
@@ -2458,9 +2539,30 @@ function DispatchDashboardContent() {
                                     aria-expanded={activeMenuWoId === wo.id}
                                     onClick={(e) => {
                                       e.stopPropagation();
-                                      setActiveMenuWoId((prev) =>
-                                        prev === wo.id ? null : wo.id,
-                                      );
+                                      if (activeMenuWoId === wo.id) {
+                                        setActiveMenuWoId(null);
+                                        setActiveMenuAnchor(null);
+                                        return;
+                                      }
+                                      const rect =
+                                        e.currentTarget.getBoundingClientRect();
+                                      const estimatedHeight = 200;
+                                      const openUpward =
+                                        rect.bottom + estimatedHeight >
+                                        window.innerHeight;
+                                      setActiveMenuAnchor({
+                                        top: openUpward
+                                          ? Math.max(
+                                              8,
+                                              rect.top - estimatedHeight,
+                                            )
+                                          : rect.bottom + 4,
+                                        right: Math.max(
+                                          8,
+                                          window.innerWidth - rect.right,
+                                        ),
+                                      });
+                                      setActiveMenuWoId(wo.id);
                                     }}
                                     style={{
                                       width: "28px",
@@ -2499,18 +2601,20 @@ function DispatchDashboardContent() {
                                   {activeMenuWoId === wo.id && (
                                     <div
                                       role="menu"
+                                      data-wo-action-menu={wo.id}
                                       aria-label={`Action menu for ${wo.reference}`}
+                                      onPointerDown={(e) => e.stopPropagation()}
                                       onClick={(e) => e.stopPropagation()}
                                       style={{
-                                        position: "absolute",
-                                        right: 0,
-                                        top: "calc(100% + 4px)",
+                                        position: "fixed",
+                                        right: activeMenuAnchor?.right ?? 24,
+                                        top: activeMenuAnchor?.top ?? 120,
                                         backgroundColor: "#ffffff",
                                         border: "1px solid #cbd5e1",
                                         borderRadius: "var(--radius-md, 6px)",
                                         boxShadow:
-                                          "0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1)",
-                                        zIndex: 100,
+                                          "0 10px 25px -3px rgba(15, 23, 42, 0.16), 0 4px 10px -4px rgba(15, 23, 42, 0.1)",
+                                        zIndex: 9999,
                                         minWidth: "210px",
                                         padding: "4px 0",
                                         textAlign: "left",
@@ -2919,32 +3023,18 @@ function DispatchDashboardContent() {
                   >
                     Select Active Technician:
                   </label>
-                  <select
+                  <AppDropdown
                     id="assign-tech-select"
+                    ariaLabel="Select Active Technician"
                     value={selectedTechForAssign}
-                    onChange={(e) => setSelectedTechForAssign(e.target.value)}
-                    required
-                    style={{
-                      width: "100%",
-                      padding: "9px 12px",
-                      borderRadius: "var(--radius-md, 6px)",
-                      border: "1px solid #cbd5e1",
-                      backgroundColor: "#ffffff",
-                      fontSize: "13px",
-                      color: "#0f172a",
-                      outline: "none",
-                    }}
-                  >
-                    <option value="" disabled>
-                      -- Select technician --
-                    </option>
-                    {technicians.map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.name} ({t.trade} •{" "}
-                        {t.skills?.join(", ") || "General"})
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(val) => setSelectedTechForAssign(val)}
+                    placeholder="-- Select technician --"
+                    style={{ width: "100%" }}
+                    options={technicians.map((t) => ({
+                      value: t.id,
+                      label: `${t.name} (${t.trade} • ${t.skills?.join(", ") || "General"})`,
+                    }))}
+                  />
                 </div>
 
                 <div
@@ -3793,6 +3883,282 @@ function DispatchDashboardContent() {
               >
                 Refresh
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Team & Members Modal */}
+      {showTeamModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Organization Team & Members"
+          onClick={() => !addingMember && setShowTeamModal(false)}
+          style={{
+            position: "fixed",
+            inset: 0,
+            backgroundColor: "rgba(15, 23, 42, 0.55)",
+            zIndex: 1100,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: "16px",
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: "100%",
+              maxWidth: "520px",
+              maxHeight: "85vh",
+              backgroundColor: "#ffffff",
+              borderRadius: "var(--radius-lg, 10px)",
+              border: "1px solid #e2e8f0",
+              boxShadow: "0 20px 40px -10px rgba(15, 23, 42, 0.25)",
+              display: "flex",
+              flexDirection: "column",
+              overflow: "visible",
+            }}
+          >
+            <div
+              style={{
+                padding: "16px 20px",
+                borderBottom: "1px solid #e2e8f0",
+                borderTopLeftRadius: "var(--radius-lg, 10px)",
+                borderTopRightRadius: "var(--radius-lg, 10px)",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+              }}
+            >
+              <div>
+                <h2
+                  style={{
+                    margin: 0,
+                    fontSize: "16px",
+                    fontWeight: 700,
+                    color: "#0f172a",
+                  }}
+                >
+                  Team & Members
+                </h2>
+                <p
+                  style={{
+                    margin: "2px 0 0 0",
+                    fontSize: "12px",
+                    color: "#64748b",
+                  }}
+                >
+                  Link registered mobile technicians or dispatchers to this
+                  organization by email.
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label="Close Team modal"
+                onClick={() => setShowTeamModal(false)}
+                style={{
+                  width: "30px",
+                  height: "30px",
+                  borderRadius: "6px",
+                  border: "1px solid #e2e8f0",
+                  backgroundColor: "#ffffff",
+                  color: "#475569",
+                  cursor: "pointer",
+                  fontSize: "14px",
+                  fontWeight: 600,
+                }}
+              >
+                ✕
+              </button>
+            </div>
+
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const trimmed = memberEmail.trim();
+                if (!trimmed) {
+                  setTeamError("Enter the user's registered email address.");
+                  return;
+                }
+                setTeamError(null);
+                setAddingMember(true);
+                try {
+                  await backendClient.addMember(trimmed, memberRole);
+                  setMemberEmail("");
+                  const res = await backendClient.listMembers();
+                  setTeamMembers(res.members);
+                  await refreshData();
+                  toast.success(
+                    `Added ${trimmed} as ${memberRole.toLowerCase()}.`,
+                  );
+                } catch (err) {
+                  setTeamError(
+                    err instanceof Error
+                      ? err.message
+                      : "Failed to add member. Ensure the user has registered first.",
+                  );
+                } finally {
+                  setAddingMember(false);
+                }
+              }}
+              style={{
+                padding: "16px 20px",
+                borderBottom: "1px solid #e2e8f0",
+                backgroundColor: "#f8fafc",
+                display: "flex",
+                flexDirection: "column",
+                gap: "10px",
+              }}
+            >
+              {teamError && (
+                <div
+                  role="alert"
+                  style={{
+                    padding: "8px 10px",
+                    borderRadius: "6px",
+                    backgroundColor: "#fef2f2",
+                    border: "1px solid #fecaca",
+                    color: "#b91c1c",
+                    fontSize: "12.5px",
+                  }}
+                >
+                  {teamError}
+                </div>
+              )}
+
+              <div
+                style={{
+                  display: "flex",
+                  gap: "8px",
+                  flexWrap: "wrap",
+                  alignItems: "center",
+                }}
+              >
+                <input
+                  type="email"
+                  required
+                  placeholder="technician@company.com"
+                  value={memberEmail}
+                  onChange={(e) => setMemberEmail(e.target.value)}
+                  disabled={addingMember}
+                  style={{
+                    flex: "1 1 200px",
+                    height: "36px",
+                    padding: "0 12px",
+                    borderRadius: "6px",
+                    border: "1px solid #cbd5e1",
+                    backgroundColor: "#ffffff",
+                    fontSize: "13px",
+                    color: "#0f172a",
+                  }}
+                />
+                <AppDropdown
+                  ariaLabel="Member role"
+                  value={memberRole}
+                  disabled={addingMember}
+                  minWidth={145}
+                  onChange={(val) =>
+                    setMemberRole(
+                      val as "TECHNICIAN" | "DISPATCHER" | "MANAGER" | "OWNER",
+                    )
+                  }
+                  options={[
+                    { value: "TECHNICIAN", label: "TECHNICIAN" },
+                    { value: "DISPATCHER", label: "DISPATCHER" },
+                    { value: "MANAGER", label: "MANAGER" },
+                    { value: "OWNER", label: "OWNER" },
+                  ]}
+                />
+                <button
+                  type="submit"
+                  disabled={addingMember}
+                  style={{
+                    height: "36px",
+                    padding: "0 14px",
+                    borderRadius: "6px",
+                    border: "none",
+                    backgroundColor: "#1d4ed8",
+                    color: "#ffffff",
+                    fontSize: "13px",
+                    fontWeight: 600,
+                    cursor: addingMember ? "not-allowed" : "pointer",
+                    opacity: addingMember ? 0.7 : 1,
+                  }}
+                >
+                  {addingMember ? "Adding..." : "Add Member"}
+                </button>
+              </div>
+            </form>
+
+            <div
+              className="scrollbar-none"
+              style={{
+                padding: "12px 20px 20px",
+                overflowY: "auto",
+                display: "flex",
+                flexDirection: "column",
+                gap: "8px",
+              }}
+            >
+              {loadingTeam ? (
+                <div style={{ fontSize: "13px", color: "#64748b" }}>
+                  Loading organization members...
+                </div>
+              ) : teamMembers.length === 0 ? (
+                <div style={{ fontSize: "13px", color: "#64748b" }}>
+                  No members loaded yet.
+                </div>
+              ) : (
+                teamMembers.map((member) => (
+                  <div
+                    key={member.id}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      padding: "10px 12px",
+                      borderRadius: "6px",
+                      border: "1px solid #e2e8f0",
+                      backgroundColor: "#ffffff",
+                    }}
+                  >
+                    <div>
+                      <div
+                        style={{
+                          fontSize: "13px",
+                          fontWeight: 600,
+                          color: "#0f172a",
+                        }}
+                      >
+                        {member.user.firstName} {member.user.lastName}
+                      </div>
+                      <div style={{ fontSize: "12px", color: "#64748b" }}>
+                        {member.user.email}
+                      </div>
+                    </div>
+                    <span
+                      style={{
+                        fontSize: "11px",
+                        fontWeight: 700,
+                        padding: "3px 8px",
+                        borderRadius: "9999px",
+                        backgroundColor:
+                          member.role === "TECHNICIAN" ? "#eff6ff" : "#f1f5f9",
+                        color:
+                          member.role === "TECHNICIAN" ? "#1d4ed8" : "#334155",
+                        border:
+                          member.role === "TECHNICIAN"
+                            ? "1px solid #bfdbfe"
+                            : "1px solid #cbd5e1",
+                      }}
+                    >
+                      {member.role}
+                    </span>
+                  </div>
+                ))
+              )}
             </div>
           </div>
         </div>
