@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef, useCallback } from "react";
+import { createPortal } from "react-dom";
 import type {
   Customer,
   Site,
@@ -457,7 +458,7 @@ export function CreateWorkOrderModal({
 
   const isTechnicianRole = activeRole === "technician";
 
-  return (
+  const modalContent = (
     <div
       style={{
         position: "fixed",
@@ -1564,4 +1565,8 @@ export function CreateWorkOrderModal({
       </div>
     </div>
   );
+
+  return typeof document !== "undefined"
+    ? createPortal(modalContent, document.body)
+    : modalContent;
 }
