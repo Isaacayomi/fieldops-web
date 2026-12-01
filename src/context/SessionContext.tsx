@@ -10,6 +10,8 @@ import React, {
   useRef,
 } from "react";
 import {
+  BackendApiClient,
+  createLiveClientAdapter,
   FieldOpsApiClient,
   type Session,
   type OrganizationMembership,
@@ -18,6 +20,8 @@ import {
 import { useOrganization } from "./OrganizationContext";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:4001";
+const BACKEND_API_URL =
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
 
 export type SessionStatus = "initializing" | "ready" | "syncing" | "error";
 export type ActiveRole = UserRole | "unknown";
@@ -29,7 +33,9 @@ interface SessionContextType {
   activeMembership: OrganizationMembership | null;
   activeRole: ActiveRole;
   client: FieldOpsApiClient;
+  backendClient: BackendApiClient;
   refreshSession: () => Promise<void>;
+  signOut: () => Promise<void>;
 }
 
 const SessionContext = createContext<SessionContextType | null>(null);
@@ -37,14 +43,29 @@ const SessionContext = createContext<SessionContextType | null>(null);
 export function SessionProvider({ children }: { children: React.ReactNode }) {
   const { activeOrgId } = useOrganization();
 
-  // Create single shared API client instance
-  const client = useMemo(
+  // Create single shared API client instances
+  const mockClient = useMemo(
     () =>
       new FieldOpsApiClient({
         baseUrl: API_URL,
       }),
     [],
   );
+
+  const backendClient = useMemo(
+    () =>
+      new BackendApiClient({
+        baseUrl: BACKEND_API_URL,
+      }),
+    [],
+  );
+
+  const liveClient = useMemo(
+    () => createLiveClientAdapter(backendClient),
+    [backendClient],
+  );
+
+  const client = backendClient.hasAccessToken() ? liveClient : mockClient;
 
   const [session, setSession] = useState<Session | null>(null);
   const [sessionStatus, setSessionStatus] =
@@ -76,7 +97,37 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     try {
       setErrorMessage(null);
       setSessionStatus("initializing");
-      const data = await client.getSession();
+
+      let data: Session;
+      if (backendClient.hasAccessToken()) {
+        const me = await backendClient.getMe();
+        const memberships: OrganizationMembership[] = me.memberships.map(
+          (m) => ({
+            organizationId: m.organizationId,
+            organizationName: m.organizationName,
+            timezone: "UTC",
+            role: m.role.toLowerCase() as UserRole,
+          }),
+        );
+        const resolvedOrgId =
+          memberships.find((m) => m.organizationId === activeOrgId)
+            ?.organizationId ??
+          memberships[0]?.organizationId ??
+          null;
+        backendClient.setOrganizationId(resolvedOrgId);
+        data = {
+          user: {
+            id: me.user.id,
+            name: `${me.user.firstName} ${me.user.lastName}`.trim(),
+            email: me.user.email,
+          },
+          memberships,
+          activeOrganizationId: resolvedOrgId,
+        };
+      } else {
+        data = await client.getSession();
+      }
+
       setSession(data);
 
       // Synchronize headers immediately
@@ -84,6 +135,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
         data.memberships.find((m) => m.organizationId === activeOrgId) ?? null;
       const role = matchedMembership?.role ?? "unknown";
       client.setOrganization(activeOrgId);
+      backendClient.setOrganizationId(activeOrgId);
       client.setActor(data.user.id, data.user.name, role);
       setSessionStatus("ready");
     } catch (err: any) {
@@ -92,7 +144,12 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       client.setActor("anonymous", "Unknown User", "unknown");
       setSessionStatus("error");
     }
-  }, [client, activeOrgId]);
+  }, [client, backendClient, activeOrgId]);
+
+  const signOut = useCallback(async () => {
+    await backendClient.logout();
+    setSession(null);
+  }, [backendClient]);
 
   useEffect(() => {
     fetchSession();
@@ -139,7 +196,9 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
         activeMembership,
         activeRole,
         client,
+        backendClient,
         refreshSession: fetchSession,
+        signOut,
       }}
     >
       {children}

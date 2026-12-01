@@ -24,7 +24,7 @@ export function OrganizationProvider({
 
   useEffect(() => {
     const saved = localStorage.getItem("fieldops_active_org_id");
-    if (saved && (saved === "org-delta" || saved === "org-coast")) {
+    if (saved) {
       setActiveOrgId(saved);
     }
   }, []);

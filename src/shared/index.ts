@@ -19,6 +19,8 @@ export * from "./tokens";
 // API DTOs & Client
 export * from "./api/contracts";
 export * from "./api/client";
+export * from "./api/backendClient";
+export * from "./api/liveClientAdapter";
 
 // Mock Store (isomorphic in-memory data store)
 export * from "./mock-server/store";
