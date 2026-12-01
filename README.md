@@ -48,3 +48,9 @@ npm run test:e2e
 Browser tests use Playwright Chromium (`npx playwright install chromium` if absent) and start the local dev server when needed. Tests cover scoped fixtures, detached reads, invalid relationships/dates, role boundaries, duplicate/stale commands, atomic assignment, filters, reset, and representative dispatcher/manager/tablet flows.
 
 Fonts are bundled IBM Plex Sans and Sans Condensed; OFL notices are in `licenses/`. The approved logo source was copied read-only from the sibling mobile project. See `docs/WEB_IMPLEMENTATION_PLAN.md` and `docs/WEB_IMPLEMENTATION_NOTES.md` for scope and verification.
+
+## Backend API (`fieldops-api`)
+
+`fieldops-web` is designed to connect to the standalone `fieldops-api` Express/PostgreSQL service:
+- **Local API URL**: `http://localhost:4000` (Swagger UI at `http://localhost:4000/docs`)
+- **Production (Vercel)**: Set `NEXT_PUBLIC_API_URL` in Vercel Project Settings to your deployed `fieldops-api` URL (e.g., Render or Railway). Do **not** add `JWT_ACCESS_SECRET` or `JWT_REFRESH_SECRET` to `fieldops-web`—only `fieldops-api` signs and verifies JWTs.
