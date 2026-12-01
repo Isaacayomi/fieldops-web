@@ -14,6 +14,7 @@ import type {
 } from "@fieldops/shared";
 import { getEndOfDayIso } from "@fieldops/shared";
 import { useToast } from "./ToastProvider";
+import { AppDropdown } from "./AppDropdown";
 
 // ---------------------------------------------------------------------------
 // Props
@@ -950,27 +951,24 @@ export function CreateWorkOrderModal({
                       </button>
                     )}
                   </div>
-                  <select
+                  <AppDropdown
                     id="wo-form-customer"
+                    ariaLabel="Customer Organization"
                     value={customerId}
-                    onChange={(e) => handleCustomerChange(e.target.value)}
+                    onChange={(val) => handleCustomerChange(val)}
                     disabled={isSubmitting || isTechnicianRole}
+                    placeholder="Select customer organization..."
                     style={{
                       width: "100%",
-                      padding: "8px 12px",
-                      borderRadius: "6px",
-                      border: `1px solid ${fieldErrors.customer ? "#b91c1c" : "#cbd5e1"}`,
-                      fontSize: "13px",
-                      backgroundColor: "#ffffff",
+                      ...(fieldErrors.customer
+                        ? { borderRadius: "6px", outline: "1px solid #b91c1c" }
+                        : {}),
                     }}
-                  >
-                    <option value="">Select customer organization...</option>
-                    {customers.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name} ({c.accountReference})
-                      </option>
-                    ))}
-                  </select>
+                    options={customers.map((c) => ({
+                      value: c.id,
+                      label: `${c.name} (${c.accountReference})`,
+                    }))}
+                  />
                   {creatingEntity === "customer" && (
                     <div
                       style={{
@@ -1103,47 +1101,35 @@ export function CreateWorkOrderModal({
                       </button>
                     )}
                   </div>
-                  <select
+                  <AppDropdown
                     id="wo-form-site"
+                    ariaLabel="Facility Site"
                     value={siteId}
-                    onChange={(e) => handleSiteChange(e.target.value)}
+                    onChange={(val) => handleSiteChange(val)}
                     disabled={
                       isSubmitting ||
                       isTechnicianRole ||
                       !customerId ||
                       availableSites.length === 0
                     }
+                    placeholder={
+                      !customerId
+                        ? "Select a customer organization first"
+                        : availableSites.length === 0
+                          ? "No facility sites registered for this customer"
+                          : "Select facility site..."
+                    }
                     style={{
                       width: "100%",
-                      padding: "8px 12px",
-                      borderRadius: "6px",
-                      border: `1px solid ${fieldErrors.site ? "#b91c1c" : "#cbd5e1"}`,
-                      fontSize: "13px",
-                      backgroundColor:
-                        !customerId || availableSites.length === 0
-                          ? "#f1f5f9"
-                          : "#ffffff",
+                      ...(fieldErrors.site
+                        ? { borderRadius: "6px", outline: "1px solid #b91c1c" }
+                        : {}),
                     }}
-                  >
-                    {!customerId ? (
-                      <option value="">
-                        Select a customer organization first
-                      </option>
-                    ) : availableSites.length === 0 ? (
-                      <option value="">
-                        No facility sites registered for this customer
-                      </option>
-                    ) : (
-                      <>
-                        <option value="">Select facility site...</option>
-                        {availableSites.map((s) => (
-                          <option key={s.id} value={s.id}>
-                            {s.name} ({s.address})
-                          </option>
-                        ))}
-                      </>
-                    )}
-                  </select>
+                    options={availableSites.map((s) => ({
+                      value: s.id,
+                      label: `${s.name} (${s.address})`,
+                    }))}
+                  />
                   {creatingEntity === "site" && customerId && (
                     <div
                       style={{
@@ -1311,46 +1297,37 @@ export function CreateWorkOrderModal({
                       </span>
                     </div>
                   </div>
-                  <select
+                  <AppDropdown
                     id="wo-form-asset"
+                    ariaLabel="Target Equipment or Asset"
                     value={assetId}
-                    onChange={(e) => {
-                      setAssetId(e.target.value);
+                    onChange={(val) => {
+                      setAssetId(val);
                       if (fieldErrors.asset) {
                         setFieldErrors((prev) => ({ ...prev, asset: "" }));
                       }
                     }}
                     disabled={isSubmitting || isTechnicianRole || !siteId}
-                    style={{
-                      width: "100%",
-                      padding: "8px 12px",
-                      borderRadius: "6px",
-                      border: `1px solid ${fieldErrors.asset ? "#b91c1c" : "#cbd5e1"}`,
-                      fontSize: "13px",
-                      backgroundColor: !siteId ? "#f1f5f9" : "#ffffff",
-                    }}
-                  >
-                    {!siteId ? (
-                      <option value="">Select a facility site first</option>
-                    ) : availableAssets.length === 0 ? (
-                      <option value="">
-                        None — General site service (No equipment registered at
-                        this site)
-                      </option>
-                    ) : (
-                      <>
-                        <option value="">
-                          None — General site service (No specific asset)
-                        </option>
-                        {availableAssets.map((a) => (
-                          <option key={a.id} value={a.id}>
-                            {a.name} [{a.referenceTag}] — {a.manufacturer}{" "}
-                            {a.modelNumber}
-                          </option>
-                        ))}
-                      </>
-                    )}
-                  </select>
+                    placeholder={
+                      !siteId
+                        ? "Select a facility site first"
+                        : "None — General site service"
+                    }
+                    style={{ width: "100%" }}
+                    options={[
+                      {
+                        value: "",
+                        label:
+                          availableAssets.length === 0
+                            ? "None — General site service (No equipment registered)"
+                            : "None — General site service (No specific asset)",
+                      },
+                      ...availableAssets.map((a) => ({
+                        value: a.id,
+                        label: `${a.name} [${a.referenceTag}] — ${a.manufacturer} ${a.modelNumber}`,
+                      })),
+                    ]}
+                  />
                   {creatingEntity === "asset" && siteId && (
                     <div
                       style={{
@@ -1488,35 +1465,32 @@ export function CreateWorkOrderModal({
                     Operational Priority{" "}
                     <span style={{ color: "#b91c1c" }}>*</span>
                   </label>
-                  <select
+                  <AppDropdown
                     id="wo-form-priority"
+                    ariaLabel="Operational Priority"
                     value={priority}
-                    onChange={(e) =>
-                      setPriority(e.target.value as WorkOrderPriority)
-                    }
+                    onChange={(val) => setPriority(val as WorkOrderPriority)}
                     disabled={isSubmitting || isTechnicianRole}
-                    style={{
-                      width: "100%",
-                      padding: "8px 12px",
-                      borderRadius: "6px",
-                      border: "1px solid #cbd5e1",
-                      fontSize: "13px",
-                      backgroundColor: "#ffffff",
-                    }}
-                  >
-                    <option value="low">
-                      Low — Routine non-urgent service
-                    </option>
-                    <option value="medium">
-                      Medium — Standard scheduled maintenance
-                    </option>
-                    <option value="high">
-                      High — Priority response required
-                    </option>
-                    <option value="urgent">
-                      Urgent — Immediate emergency dispatch
-                    </option>
-                  </select>
+                    style={{ width: "100%" }}
+                    options={[
+                      {
+                        value: "low",
+                        label: "Low — Routine non-urgent service",
+                      },
+                      {
+                        value: "medium",
+                        label: "Medium — Standard scheduled maintenance",
+                      },
+                      {
+                        value: "high",
+                        label: "High — Priority response required",
+                      },
+                      {
+                        value: "urgent",
+                        label: "Urgent — Immediate emergency dispatch",
+                      },
+                    ]}
+                  />
                 </div>
 
                 <div>
@@ -1585,27 +1559,21 @@ export function CreateWorkOrderModal({
                     Optional • Locked at dispatch
                   </span>
                 </div>
-                <select
+                <AppDropdown
                   id="wo-form-checklist"
+                  ariaLabel="Inspection Checklist Template"
                   value={checklistTemplateId}
-                  onChange={(e) => setChecklistTemplateId(e.target.value)}
+                  onChange={(val) => setChecklistTemplateId(val)}
                   disabled={isSubmitting || isTechnicianRole}
-                  style={{
-                    width: "100%",
-                    padding: "8px 12px",
-                    borderRadius: "6px",
-                    border: "1px solid #cbd5e1",
-                    fontSize: "13px",
-                    backgroundColor: "#ffffff",
-                  }}
-                >
-                  <option value="">No checklist assigned</option>
-                  {checklistTemplates.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.title} (v{t.version} • {t.items.length} items)
-                    </option>
-                  ))}
-                </select>
+                  style={{ width: "100%" }}
+                  options={[
+                    { value: "", label: "No checklist assigned" },
+                    ...checklistTemplates.map((t) => ({
+                      value: t.id,
+                      label: `${t.title} (v${t.version} • ${t.items.length} items)`,
+                    })),
+                  ]}
+                />
                 <div
                   style={{
                     fontSize: "11px",
