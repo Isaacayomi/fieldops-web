@@ -28,12 +28,6 @@ type ToastApi = {
 
 const ToastContext = createContext<ToastApi | null>(null);
 
-const TOAST_TITLES: Record<ToastKind, string> = {
-  success: "Done",
-  error: "Action failed",
-  info: "Update",
-};
-
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<ToastItem[]>([]);
   const nextId = useRef(0);
@@ -102,9 +96,6 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               )}
             </span>
             <span className="app-toast-copy">
-              <strong className="app-toast-title">
-                {TOAST_TITLES[item.kind]}
-              </strong>
               <span className="app-toast-message">{item.message}</span>
             </span>
             <span className="app-toast-controls">
