@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-Open `http://127.0.0.1:3000`:
+Open `localhost:3000`:
 - **Landing page**: `/`
 - **Sign up** (creates a real user, organization, and `OWNER` membership in `fieldops-api`): `/sign-up`
 - **Sign in** (authenticates via JWT access + rotating refresh tokens): `/sign-in`
