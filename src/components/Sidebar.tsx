@@ -637,7 +637,7 @@ export default function Sidebar({
                 // Collapsed Rail Item: Centered 44x44px Button with Tooltip
                 <div style={{ display: "flex", justifyContent: "center" }}>
                   <Link
-                    href="/"
+                    href="/dashboard"
                     aria-current="page"
                     aria-label={
                       blockedCount > 0
@@ -870,7 +870,7 @@ export default function Sidebar({
                           }}
                         />
                         <Link
-                          href="/?triage=all"
+                          href="/dashboard?triage=all"
                           onClick={() => onSelectSubView?.("all")}
                           style={{
                             width: "100%",
@@ -926,7 +926,7 @@ export default function Sidebar({
                           }}
                         />
                         <Link
-                          href="/?triage=blocked"
+                          href="/dashboard?triage=blocked"
                           onClick={() => onSelectSubView?.("blocked")}
                           style={{
                             width: "100%",
@@ -1000,7 +1000,7 @@ export default function Sidebar({
                           }}
                         />
                         <Link
-                          href="/?triage=unassigned"
+                          href="/dashboard?triage=unassigned"
                           onClick={() => onSelectSubView?.("unassigned")}
                           style={{
                             width: "100%",
