@@ -17,6 +17,8 @@ export interface AppDropdownProps {
   prefix?: React.ReactNode;
   style?: React.CSSProperties;
   minWidth?: number | string;
+  disabled?: boolean;
+  placeholder?: string;
 }
 
 export function AppDropdown({
@@ -28,6 +30,8 @@ export function AppDropdown({
   prefix,
   style,
   minWidth = 140,
+  disabled = false,
+  placeholder,
 }: AppDropdownProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
@@ -35,7 +39,8 @@ export function AppDropdown({
   const listboxRef = useRef<HTMLUListElement>(null);
 
   const selectedOption =
-    options.find((opt) => opt.value === value) || options[0];
+    options.find((opt) => opt.value === value) ||
+    (placeholder ? undefined : options[0]);
 
   // Outside click to close
   useEffect(() => {
@@ -124,7 +129,9 @@ export function AppDropdown({
         aria-haspopup="listbox"
         aria-expanded={isOpen}
         aria-label={ariaLabel}
+        disabled={disabled}
         onClick={() => {
+          if (disabled) return;
           setIsOpen((prev) => !prev);
           if (!isOpen) {
             const idx = options.findIndex((opt) => opt.value === value);
@@ -137,24 +144,26 @@ export function AppDropdown({
           alignItems: "center",
           justifyContent: "space-between",
           gap: "8px",
-          padding: "6px 10px",
+          padding: "7px 10px",
+          minHeight: "36px",
+          backgroundColor: disabled ? "#f1f5f9" : "#ffffff",
+          border: `1px solid ${isOpen ? "#1d4ed8" : "#cbd5e1"}`,
           borderRadius: "var(--radius-md, 6px)",
-          border: "1px solid var(--color-border-default, #cbd5e1)",
-          backgroundColor: "#ffffff",
-          color: "var(--color-text-primary, #0f172a)",
           fontSize: "13px",
           fontWeight: 500,
-          cursor: "pointer",
+          color: selectedOption ? "#0f172a" : "#64748b",
+          cursor: disabled ? "not-allowed" : "pointer",
+          opacity: disabled ? 0.8 : 1,
+          textAlign: "left",
           outline: "none",
           boxShadow: isOpen ? "0 0 0 2px #bfdbfe" : "none",
-          borderColor: isOpen ? "#1d4ed8" : "#cbd5e1",
           transition: "border-color 0.12s ease, box-shadow 0.12s ease",
         }}
         onMouseEnter={(e) => {
-          if (!isOpen) e.currentTarget.style.backgroundColor = "#f8fafc";
+          if (!isOpen && !disabled) e.currentTarget.style.backgroundColor = "#f8fafc";
         }}
         onMouseLeave={(e) => {
-          if (!isOpen) e.currentTarget.style.backgroundColor = "#ffffff";
+          if (!isOpen && !disabled) e.currentTarget.style.backgroundColor = "#ffffff";
         }}
       >
         <span
@@ -168,7 +177,7 @@ export function AppDropdown({
           }}
         >
           {prefix && <span style={{ display: "inline-flex" }}>{prefix}</span>}
-          <span>{selectedOption?.label || value}</span>
+          <span>{selectedOption?.label || placeholder || value}</span>
         </span>
 
         <svg
@@ -191,10 +200,11 @@ export function AppDropdown({
         </svg>
       </button>
 
-      {isOpen && (
+      {isOpen && !disabled && (
         <ul
           ref={listboxRef}
           role="listbox"
+          className="scrollbar-none"
           aria-label={ariaLabel}
           style={{
             position: "absolute",
@@ -209,7 +219,7 @@ export function AppDropdown({
             border: "1px solid #cbd5e1",
             boxShadow:
               "0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)",
-            zIndex: 60,
+            zIndex: 120,
             padding: "4px",
             margin: 0,
             listStyle: "none",
