@@ -1,38 +1,52 @@
-# FieldOps operations desk
+# FieldOps Web Console
 
-Independent Next.js App Router / strict TypeScript / Tailwind CSS frontend prototype. This workspace is the application root; there is no nested `web/` directory. The sibling Expo application is untouched.
+Independent Next.js 16 (App Router) / React 19 / strict TypeScript / Tailwind CSS web application for operations managers and dispatchers. Connects to the standalone [`fieldops-api`](https://github.com/Isaacayomi/fieldops-api) Express + PostgreSQL backend (with an automatic in-memory mock fallback for unauthenticated preview/test runs).
 
-## Run
+---
+
+## Run Locally
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Open http://127.0.0.1:3000. Use `dispatcher@fieldops.example` or `manager@fieldops.example` with password `fieldops-demo`. Select Delta Plant Services for linked records or Coast Facilities for an empty workspace. All identities and operational records are fictional.
+Open `http://127.0.0.1:3000`:
+- **Landing page**: `/`
+- **Sign up** (creates a real user, organization, and `OWNER` membership in `fieldops-api`): `/sign-up`
+- **Sign in** (authenticates via JWT access + rotating refresh tokens): `/sign-in`
+- **Operations dashboard**: `/dashboard` (triage views at `/dashboard?triage=all`, `/dashboard?triage=blocked`, `/dashboard?triage=unassigned`)
 
-## Working prototype
+---
 
-- Workspace-aware sign-in and navigation; manager read-only capabilities and report access.
-- Operational overview, searched/filtered/paginated work-order list and full linked details.
-- Validated Draft creation, review, and single-technician Draft → Assigned demo command.
-- Lifecycle dispatch board, technician filtering, and deadline-based schedule view.
-- Technician/workload, customer, site, and asset directories with linked details.
-- Attention queue with overdue, unassigned, acknowledgement, contextual blocked reports, and media exceptions.
-- Manager lifecycle/workload charts, site filtering, and downloadable sample CSV.
-- Workspace/account settings, confirmed reset/sign-out, offline/failure previews, responsive layouts, and keyboard-accessible dialogs.
+## Backend API (`fieldops-api`)
 
-State is in memory per browser provider. Refresh, reset, and sign-out discard changes. Organization switching preserves independent scoped demo records. Due indicators use a fixed **11 October 2026, 08:00 Africa/Lagos** sample clock; scheduling displays due dates, not appointment bookings. Availability is sample roster context, not live capacity.
+`fieldops-web` integrates with `fieldops-api` via:
+- **`BackendApiClient`** (`src/shared/api/backendClient.ts`): Strongly typed client covering Auth (`/auth/register`, `/auth/login`, `/auth/refresh`, `/auth/logout`, `/auth/me`), Organizations (`/organizations/current`, `/organizations/members`), Directory (`/customers`, `/sites`, `/assets`), Work Orders & Field Execution (`/work-orders`, `/assign`, `/transition`, `/audit`, `/checklists`, `/evidence`, `/signature`), Health (`/health`, `/health/db`), and Notifications (`/notifications/devices`).
+  - Automatically attaches `Authorization: Bearer <accessToken>` and `X-Organization-Id`.
+  - Performs single-flight silent token refresh (`POST /auth/refresh`) on `401` and retries the failed request once.
+  - Supports `Idempotency-Key` headers on work-order creation and state transitions.
+- **`createLiveClientAdapter`** (`src/shared/api/liveClientAdapter.ts`): Adapts `BackendApiClient` to the dashboard's `FieldOpsApiClient` contract so `DashboardShell`, `Sidebar`, and `DispatcherDashboard` operate against live PostgreSQL data when signed in, while preserving `FieldOpsApiClient` mock support when no JWT is present.
 
-## Architecture
+### Environment Variables
+- **Local development**: `NEXT_PUBLIC_API_URL=http://localhost:4000` (optional; defaults to `http://localhost:4000` for `BackendApiClient`)
+- **Production (Vercel)**: Set `NEXT_PUBLIC_API_URL` in Vercel Project Settings to your deployed `fieldops-api` URL (e.g., Render or Railway). Do **not** add `JWT_ACCESS_SECRET` or `JWT_REFRESH_SECRET` to `fieldops-web`—only `fieldops-api` signs and verifies JWTs.
 
-Routes compose feature views. `src/domain` owns web-only models and presentation/query predicates. `src/services/contracts` defines transport-independent async operations. `src/services/mock` owns relational fixtures, detached reads, scoped validation, atomic/versioned/idempotent commands, and per-session state. `src/services/index.ts` selects the adapter. Session/workspace providers coordinate read snapshots and subscriptions. No service data is held in a mutable server singleton.
+---
 
-Future Express adapters will require approved OpenAPI DTOs, boundary validation, real authentication and server authorization. Client mock capability checks are not production security.
+## Features & Architecture
 
-## Intentionally deferred
+- **Routes (`src/app/`)**: `/` (landing), `/sign-up`, `/sign-in`, `/dashboard` (with `icon.svg` favicon and `layout.tsx` metadata).
+- **Contexts (`src/context/`)**:
+  - `OrganizationContext`: Active organization ID (`fieldops_active_org_id`) and shared sidebar search state.
+  - `SessionContext`: Hydrates authenticated user & memberships from `GET /auth/me` (or falls back to mock session), synchronizes `X-Organization-Id`, and exposes `signOut()`.
+- **UI Components (`src/components/`)**:
+  - `DashboardShell` & `Sidebar`: Dynamic workspace switcher from `session.memberships`, edge-hugging collapse/expand toggle, live search, triage links, and API health indicator.
+  - `DispatcherDashboard`, `CreateWorkOrderModal`, `WorkOrderInspector`, `WorkOrdersMapView`: Triage ribbon, multi-column sorting, creation/dispatch, inspector drawer (overview, checklists, evidence, signature, audit stream), and map view.
+  - `ToastProvider`: Shared accessible toast notifications for auth, session retry, dashboard, form, inspector, and map feedback.
+- **Shared Layer (`src/shared/`)**: Domain models (`src/shared/domain/`), `BackendApiClient`, `createLiveClientAdapter`, `FieldOpsApiClient`, and mock store (`src/shared/mock-server/`).
 
-Backend authentication, invitations, production permissions, live mobile data, uploads, durable storage/sync, notification delivery, lifecycle overrides/reassignment, exception recovery, SLA rules, priority values, signature policy, and complete audit history. Customer acknowledgement remains a technician-device workflow. Illustrative evidence is labeled and is not real proof of work.
+---
 
 ## Validation
 
@@ -45,12 +59,7 @@ npm run build
 npm run test:e2e
 ```
 
-Browser tests use Playwright Chromium (`npx playwright install chromium` if absent) and start the local dev server when needed. Tests cover scoped fixtures, detached reads, invalid relationships/dates, role boundaries, duplicate/stale commands, atomic assignment, filters, reset, and representative dispatcher/manager/tablet flows.
+- `npm test` runs the unit/integration suite (`tests/*.test.ts`, including `tests/backend-client.test.ts` and dispatcher/inspector suites).
+- `npm run test:e2e` runs Playwright Chromium browser tests (`npx playwright install chromium` if absent).
 
-Fonts are bundled IBM Plex Sans and Sans Condensed; OFL notices are in `licenses/`. The approved logo source was copied read-only from the sibling mobile project. See `docs/WEB_IMPLEMENTATION_PLAN.md` and `docs/WEB_IMPLEMENTATION_NOTES.md` for scope and verification.
-
-## Backend API (`fieldops-api`)
-
-`fieldops-web` is designed to connect to the standalone `fieldops-api` Express/PostgreSQL service:
-- **Local API URL**: `http://localhost:4000` (Swagger UI at `http://localhost:4000/docs`)
-- **Production (Vercel)**: Set `NEXT_PUBLIC_API_URL` in Vercel Project Settings to your deployed `fieldops-api` URL (e.g., Render or Railway). Do **not** add `JWT_ACCESS_SECRET` or `JWT_REFRESH_SECRET` to `fieldops-web`—only `fieldops-api` signs and verifies JWTs.
+Fonts are bundled IBM Plex Sans and Sans Condensed; OFL notices are in `licenses/`.
