@@ -94,7 +94,7 @@ export default function DashboardShell({
 
   // Poll real API health and work-order exception counts
   const checkHealthAndCounts = useCallback(async () => {
-    if (sessionStatus !== "ready") return;
+    if (sessionStatus !== "ready" || !session) return;
     const start = performance.now();
     try {
       await client.checkHealth();
@@ -125,7 +125,7 @@ export default function DashboardShell({
       });
       setBlockedCount(0);
     }
-  }, [client, activeOrgId, sessionStatus]);
+  }, [client, activeOrgId, sessionStatus, session]);
 
   useEffect(() => {
     if (sessionStatus !== "ready") return;
