@@ -21,7 +21,26 @@ export default function DashboardShell({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const { activeOrgId, setActiveOrgId } = useOrganization();
-  const { client, sessionStatus } = useSession();
+  const { client, session, activeMembership, activeRole, sessionStatus } =
+    useSession();
+  const displayName = session?.user.name || "Chidi Okafor";
+  const displayRole =
+    activeRole !== "unknown"
+      ? activeRole.charAt(0).toUpperCase() + activeRole.slice(1)
+      : "Dispatcher";
+  const displayOrgName =
+    activeMembership?.organizationName ??
+    (activeOrgId === "org-delta"
+      ? "Delta Plant Services"
+      : activeOrgId === "org-coast"
+        ? "Coast Facilities"
+        : "Workspace");
+  const initials = displayName
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? "")
+    .join("") || "FO";
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [blockedCount, setBlockedCount] = useState(0);
@@ -258,19 +277,16 @@ export default function DashboardShell({
           {/* Right: Global User & Session Controls */}
           <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
             <div style={{ textAlign: "right", fontSize: "12px" }}>
-              <div
+                <div
                 style={{
                   fontWeight: 600,
                   color: "var(--color-text-primary, #0f172a)",
                 }}
               >
-                Chidi Okafor
+                {displayName}
               </div>
               <div style={{ color: "var(--color-text-muted, #64748b)" }}>
-                Dispatcher •{" "}
-                {activeOrgId === "org-delta"
-                  ? "Delta Plant Services"
-                  : "Coast Facilities"}
+                {displayRole} • {displayOrgName}
               </div>
             </div>
             <div
@@ -287,9 +303,9 @@ export default function DashboardShell({
                 fontSize: "13px",
                 color: "var(--color-primary, #1d4ed8)",
               }}
-              title="Chidi Okafor (Dispatcher)"
+              title={`${displayName} (${displayRole})`}
             >
-              CO
+              {initials}
             </div>
           </div>
         </header>

@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { useSession } from "../context/SessionContext";
 
 export interface ApiHealthState {
   connected: boolean;
@@ -26,7 +27,7 @@ export interface SidebarProps {
   onSelectSubView?: (view: "all" | "blocked" | "unassigned") => void;
 }
 
-const ORGANIZATIONS = [
+const DEFAULT_ORGANIZATIONS = [
   { id: "org-delta", name: "Delta Plant Services", location: "Lagos, NG" },
   { id: "org-coast", name: "Coast Facilities", location: "Port Harcourt, NG" },
 ];
@@ -64,8 +65,18 @@ export default function Sidebar({
   const searchInputRef = useRef<HTMLInputElement>(null);
   const optionRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
+  const { session } = useSession();
+  const organizations =
+    session?.memberships && session.memberships.length > 0
+      ? session.memberships.map((m) => ({
+          id: m.organizationId,
+          name: m.organizationName,
+          location: m.role.charAt(0).toUpperCase() + m.role.slice(1),
+        }))
+      : DEFAULT_ORGANIZATIONS;
+
   const currentOrg =
-    ORGANIZATIONS.find((o) => o.id === activeOrgId) || ORGANIZATIONS[0]!;
+    organizations.find((o) => o.id === activeOrgId) || organizations[0]!;
 
   // Handle Escape key and outside click
   useEffect(() => {
@@ -104,13 +115,13 @@ export default function Sidebar({
   const handleDropdownKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "ArrowDown") {
       e.preventDefault();
-      const nextIndex = (activeDropdownIndex + 1) % ORGANIZATIONS.length;
+      const nextIndex = (activeDropdownIndex + 1) % organizations.length;
       setActiveDropdownIndex(nextIndex);
       optionRefs.current[nextIndex]?.focus();
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
       const prevIndex =
-        (activeDropdownIndex - 1 + ORGANIZATIONS.length) % ORGANIZATIONS.length;
+        (activeDropdownIndex - 1 + organizations.length) % organizations.length;
       setActiveDropdownIndex(prevIndex);
       optionRefs.current[prevIndex]?.focus();
     }
@@ -410,7 +421,7 @@ export default function Sidebar({
                 >
                   Switch Workspace
                 </div>
-                {ORGANIZATIONS.map((org, index) => {
+                {organizations.map((org, index) => {
                   const isSelected = org.id === activeOrgId;
                   return (
                     <button

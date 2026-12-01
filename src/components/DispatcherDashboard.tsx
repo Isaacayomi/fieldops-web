@@ -1682,9 +1682,10 @@ function DispatchDashboardContent() {
                   }}
                 >
                   No work orders currently exist in{" "}
-                  {activeOrgId === "org-delta"
-                    ? "Delta Plant Services"
-                    : "Coast Facilities"}
+                  {activeMembership?.organizationName ??
+                    (activeOrgId === "org-delta"
+                      ? "Delta Plant Services"
+                      : "Coast Facilities")}
                   . Create a new work order to begin dispatching.
                 </p>
                 <button
