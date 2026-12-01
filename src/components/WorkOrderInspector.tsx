@@ -59,6 +59,7 @@ import {
   parseSignaturePaths,
 } from "@fieldops/shared";
 import { useToast } from "./ToastProvider";
+import { AppDropdown } from "./AppDropdown";
 
 // ---------------------------------------------------------------------------
 // Focus-trap helpers
@@ -1552,25 +1553,17 @@ export function WorkOrderInspector({
                           gap: "10px",
                         }}
                       >
-                        <select
+                        <AppDropdown
+                          ariaLabel="Select technician"
                           value={selectedTechId}
-                          onChange={(e) => setSelectedTechId(e.target.value)}
-                          style={{
-                            padding: "8px 12px",
-                            fontSize: "13px",
-                            borderRadius: "6px",
-                            border: "1px solid #cbd5e1",
-                            backgroundColor: "#ffffff",
-                            color: "#0f172a",
-                          }}
-                        >
-                          <option value="">Select a technician...</option>
-                          {availableTechnicians.map((t) => (
-                            <option key={t.id} value={t.id}>
-                              {t.name} {t.trade ? `(${t.trade})` : ""}
-                            </option>
-                          ))}
-                        </select>
+                          onChange={(val) => setSelectedTechId(val)}
+                          placeholder="Select a technician..."
+                          style={{ width: "100%" }}
+                          options={availableTechnicians.map((t) => ({
+                            value: t.id,
+                            label: `${t.name}${t.trade ? ` (${t.trade})` : ""}`,
+                          }))}
+                        />
                         <div
                           style={{
                             display: "flex",
