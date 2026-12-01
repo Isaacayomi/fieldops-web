@@ -318,8 +318,8 @@ function DispatchDashboardContent() {
   useEffect(() => {
     if (sessionStatus === "error") {
       toast.error(
-        sessionError || "Failed to authenticate session with the server.",
-        { label: "Retry connection", onClick: refreshSession },
+        sessionError || "Unable to load your session. Check your connection and retry.",
+        { label: "Retry", onClick: refreshSession },
       );
     }
   }, [sessionStatus, sessionError, toast, refreshSession]);
@@ -766,13 +766,13 @@ function DispatchDashboardContent() {
     setActiveMenuWoId(null);
     try {
       await client.updateWorkOrderStatus(wo.id, { status: "Closed" });
-      toast.success(`Work order ${wo.reference} closed successfully.`);
+      toast.success(`Work order ${wo.reference} closed`);
       await refreshData();
       if (selectedWo?.id === wo.id) {
         setSelectedWo((prev) => (prev ? { ...prev, status: "Closed" } : null));
       }
     } catch (err: any) {
-      toast.error(`Failed to close work order: ${err.message}`);
+      toast.error(`Unable to close work order. ${err.message}`);
     }
   };
 
@@ -804,7 +804,7 @@ function DispatchDashboardContent() {
         );
       }
     } catch (err: any) {
-      toast.error(`Failed to assign technician: ${err.message}`);
+      toast.error(`Unable to assign technician. ${err.message}`);
     } finally {
       setIsAssigning(false);
     }
@@ -816,7 +816,7 @@ function DispatchDashboardContent() {
       await client.assignWorkOrder(wo.id, {
         technicianId: null,
       });
-      toast.success(`Technician unassigned from ${wo.reference}. Status reverted to Draft.`);
+      toast.success(`Technician unassigned from ${wo.reference}. Moved back to Draft.`);
       setUnassignModalWo(null);
       await refreshData();
       if (selectedWo?.id === wo.id) {
@@ -832,8 +832,8 @@ function DispatchDashboardContent() {
         );
       }
     } catch (err: any) {
-      const msg = err?.message || "Failed to unassign technician";
-      toast.error(`Failed to unassign technician: ${msg}`);
+      const msg = err?.message || "Try again.";
+      toast.error(`Unable to unassign technician. ${msg}`);
       throw err;
     } finally {
       setIsUnassigning(false);
@@ -3380,7 +3380,7 @@ function DispatchDashboardContent() {
         }}
         onCloseWorkOrder={async (wo) => {
           await client.updateWorkOrderStatus(wo.id, { status: "Closed" });
-          toast.success(`Work order ${wo.reference} closed successfully.`);
+          toast.success(`Work order ${wo.reference} closed`);
           await refreshData();
           setSelectedWo((prev) =>
             prev && prev.id === wo.id

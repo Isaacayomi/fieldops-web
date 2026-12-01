@@ -826,8 +826,8 @@ export function WorkOrderInspector({
   const handleConfirmCancel = async () => {
     const trimmed = cancelReason.trim();
     if (!trimmed) {
-      setCancelError("Please state the operational reason for cancellation.");
-      toast.error("Please state the operational reason for cancellation.");
+      setCancelError("Enter a reason for cancelling this work order.");
+      toast.error("Enter a reason for cancelling this work order.");
       return;
     }
     if (!onCancelWorkOrder) return;

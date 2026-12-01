@@ -6,11 +6,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
-  Check,
   Eye,
   EyeOff,
-  ShieldCheck,
-  Wrench,
 } from "lucide-react";
 import { useOrganization } from "../context/OrganizationContext";
 import { useSession } from "../context/SessionContext";
@@ -30,46 +27,22 @@ export default function AuthPage({ initialMode }: { initialMode: AuthMode }) {
   const isSignUp = mode === "sign-up";
   const slides = [
     {
-      eyebrow: "ACTIVE WORK ORDERS",
+      image: "/brand/auth-overview.svg",
       title: "Field work, connected.",
       description:
         "Plan each job, support your team in the field, and keep every closeout backed by proof.",
-      metric: "24",
-      metricLabel: "Jobs on track",
-      cardTitle: "Pump inspection",
-      cardDetail: "North Depot · On site",
-      avatar: "AB",
-      person: "Amina Bello",
-      role: "Technician · Active",
-      footer: "Every update, in one place",
     },
     {
-      eyebrow: "TEAM IN THE FIELD",
+      image: "/brand/auth-field-team.svg",
       title: "Keep every crew in sync.",
       description:
         "Give technicians clear assignments and keep dispatch up to date from every site.",
-      metric: "18",
-      metricLabel: "Technicians active",
-      cardTitle: "Generator service",
-      cardDetail: "East Plant · En route",
-      avatar: "CO",
-      person: "Chika Okafor",
-      role: "Technician · En route",
-      footer: "Your team, at a glance",
     },
     {
-      eyebrow: "PROOF OF COMPLETION",
+      image: "/brand/auth-closeout.svg",
       title: "Close every job with confidence.",
       description:
         "Bring notes, inspections, and evidence together so every closeout is ready to review.",
-      metric: "96%",
-      metricLabel: "Jobs completed",
-      cardTitle: "Pressure test",
-      cardDetail: "West Depot · Completed",
-      avatar: "TM",
-      person: "Tunde Musa",
-      role: "Technician · Complete",
-      footer: "Every closeout, accounted for",
     },
   ];
 
@@ -113,13 +86,13 @@ export default function AuthPage({ initialMode }: { initialMode: AuthMode }) {
       }
 
       await refreshSession();
-      toast.success(isSignUp ? "Your account is ready." : "Signed in successfully.");
+      toast.success(isSignUp ? "Workspace created" : "Signed in");
       router.push("/dashboard");
     } catch (err) {
       toast.error(
         err instanceof Error
           ? err.message
-          : "We could not open your workspace. Please try again.",
+          : "Unable to open your workspace. Check your connection and try again.",
       );
     } finally {
       setIsSubmitting(false);
@@ -140,49 +113,16 @@ export default function AuthPage({ initialMode }: { initialMode: AuthMode }) {
           <span>FieldOps</span>
         </Link>
 
-        <div className="auth-product-visual" aria-hidden="true">
-          <div className="auth-product-topline">
-            <span>{slide.eyebrow}</span>
-            <span className="auth-live">
-              <i /> Live
-            </span>
-          </div>
-          <div className="auth-visual-metric">
-            <div>
-              <span>{slide.metricLabel}</span>
-              <strong>
-                {slide.metric} <small>/ 28</small>
-              </strong>
-            </div>
-            <span className="auth-metric-check">
-              <Check size={16} />
-            </span>
-          </div>
-          <div className="auth-chart" />
-          <div className="auth-work-card auth-work-card-one">
-            <span className="auth-work-icon">
-              <Wrench size={14} />
-            </span>
-            <span>
-              <strong>{slide.cardTitle}</strong>
-              <small>{slide.cardDetail}</small>
-            </span>
-            <i />
-          </div>
-          <div className="auth-work-card auth-work-card-two">
-            <span className="auth-avatar">{slide.avatar}</span>
-            <span>
-              <strong>{slide.person}</strong>
-              <small>{slide.role}</small>
-            </span>
-            <Check size={14} />
-          </div>
-          <div className="auth-visual-foot">
-            <span>
-              <ShieldCheck size={15} /> {slide.footer}
-            </span>
-            <span>FIELDOPS WORKSPACE</span>
-          </div>
+        <div className="auth-visual-frame" aria-hidden="true">
+          <Image
+            key={slide.image}
+            src={slide.image}
+            width={640}
+            height={440}
+            alt=""
+            className="auth-visual-image"
+            priority={activeSlide === 0}
+          />
         </div>
 
         <div className="auth-showcase-copy">
