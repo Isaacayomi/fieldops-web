@@ -12,16 +12,15 @@ import React, {
 import {
   BackendApiClient,
   createLiveClientAdapter,
-  FieldOpsApiClient,
+  type FieldOpsApiClient,
   type Session,
   type OrganizationMembership,
   type UserRole,
 } from "@fieldops/shared";
 import { useOrganization } from "./OrganizationContext";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:4001";
 const BACKEND_API_URL =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
+  process.env.NEXT_PUBLIC_API_URL || "https://fieldops-api-production-921ffc6f.up.railway.app";
 
 export type SessionStatus = "initializing" | "ready" | "syncing" | "error";
 export type ActiveRole = UserRole | "unknown";
@@ -44,14 +43,6 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   const { activeOrgId } = useOrganization();
 
   // Create single shared API client instances
-  const mockClient = useMemo(
-    () =>
-      new FieldOpsApiClient({
-        baseUrl: API_URL,
-      }),
-    [],
-  );
-
   const backendClient = useMemo(
     () =>
       new BackendApiClient({
@@ -60,12 +51,9 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     [],
   );
 
-  const liveClient = useMemo(
-    () => createLiveClientAdapter(backendClient),
-    [backendClient],
-  );
-
-  const client = backendClient.hasAccessToken() ? liveClient : mockClient;
+  const client = useMemo(() => createLiveClientAdapter(backendClient), [
+    backendClient,
+  ]);
 
   const [session, setSession] = useState<Session | null>(null);
   const [sessionStatus, setSessionStatus] =
@@ -124,8 +112,6 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
           memberships,
           activeOrganizationId: resolvedOrgId,
         };
-      } else if (process.env.NEXT_PUBLIC_USE_MOCK === "true") {
-        data = await client.getSession();
       } else {
         setSession(null);
         setSessionStatus("ready");

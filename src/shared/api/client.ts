@@ -40,7 +40,7 @@ export class FieldOpsApiClient {
     this.baseUrl = (
       options.baseUrl ??
       process.env.NEXT_PUBLIC_API_URL ??
-      "http://localhost:4001"
+      "https://fieldops-api-production-921ffc6f.up.railway.app"
     ).replace(/\/+$/, "");
     this.organizationId = options.organizationId;
     this.actorId = options.actorId;

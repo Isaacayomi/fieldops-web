@@ -460,7 +460,9 @@ const resolveFileUrl = (uri: string): string => {
   ) {
     return uri;
   }
-  const base = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:4001";
+  const base =
+    process.env.NEXT_PUBLIC_API_URL ||
+    "https://fieldops-api-production-921ffc6f.up.railway.app";
   return `${base}${uri.startsWith("/") ? "" : "/"}${uri}`;
 };
 

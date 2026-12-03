@@ -201,7 +201,7 @@ export class BackendApiClient {
     this.baseUrl = (
       options.baseUrl ??
       process.env.NEXT_PUBLIC_API_URL ??
-      "http://localhost:4000"
+      "https://fieldops-api-production-921ffc6f.up.railway.app"
     ).replace(/\/+$/, "");
     this.fetchFn = options.fetchFn ?? ((...args) => globalThis.fetch(...args));
 
@@ -680,6 +680,22 @@ export class BackendApiClient {
     );
   }
 
+  public async getOrganizationActivity(params?: {
+    page?: number;
+    limit?: number;
+    action?: string;
+  }) {
+    const q = new URLSearchParams();
+    if (params?.page) q.set("page", String(params.page));
+    if (params?.limit) q.set("limit", String(params.limit));
+    if (params?.action) q.set("action", params.action);
+    const qs = q.toString() ? `?${q.toString()}` : "";
+    return this.request<{
+      items: BackendAuditEvent[];
+      pagination: PaginationMeta;
+    }>(`/organizations/activity${qs}`);
+  }
+
   public async submitChecklist(
     workOrderId: string,
     input: {
@@ -737,6 +753,23 @@ export class BackendApiClient {
     return this.request<{ signature: BackendSignature }>(
       `/work-orders/${encodeURIComponent(workOrderId)}/signature`,
       { method: "POST", body: JSON.stringify(input) },
+    );
+  }
+
+  public async reportBlocked(
+    workOrderId: string,
+    input: { category: string; notes: string },
+  ) {
+    return this.request<{ workOrder: BackendWorkOrder; blocker: unknown }>(
+      `/work-orders/${encodeURIComponent(workOrderId)}/block`,
+      { method: "POST", body: JSON.stringify(input) },
+    );
+  }
+
+  public async clearBlocked(workOrderId: string) {
+    return this.request<{ workOrder: BackendWorkOrder; blocker: null }>(
+      `/work-orders/${encodeURIComponent(workOrderId)}/block`,
+      { method: "DELETE" },
     );
   }
 

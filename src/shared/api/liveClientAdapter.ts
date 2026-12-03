@@ -343,11 +343,16 @@ export function createLiveClientAdapter(
     },
     async reportBlocked(
       id: string,
-      _dto: ReportBlockedDto,
+      dto: ReportBlockedDto,
     ): Promise<WorkOrder> {
-      return adapter.getWorkOrder(id);
+      const { workOrder } = await backend.reportBlocked(id, {
+        category: dto.category,
+        notes: dto.notes,
+      });
+      return mapWorkOrder(workOrder, siteCustomerCache);
     },
     async clearBlocked(id: string): Promise<WorkOrder> {
+      await backend.clearBlocked(id);
       return adapter.getWorkOrder(id);
     },
     async cancelWorkOrder(
@@ -509,8 +514,13 @@ export function createLiveClientAdapter(
         },
       };
     },
-    async getOrganizationActivity(): Promise<AuditEvent[]> {
-      return [];
+    async getOrganizationActivity(
+      organizationId?: string,
+      params?: { page?: number; limit?: number; action?: string },
+    ): Promise<AuditEvent[]> {
+      if (organizationId) backend.setOrganizationId(organizationId);
+      const { items } = await backend.getOrganizationActivity(params);
+      return items.map(mapAuditEvent);
     },
   };
 
