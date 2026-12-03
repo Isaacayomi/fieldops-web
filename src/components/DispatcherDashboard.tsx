@@ -2610,7 +2610,7 @@ function DispatchDashboardContent() {
                                         borderRadius: "var(--radius-md, 6px)",
                                         boxShadow:
                                           "0 10px 25px -3px rgba(15, 23, 42, 0.16), 0 4px 10px -4px rgba(15, 23, 42, 0.1)",
-                                        zIndex: 9999,
+                                        zIndex: 99999,
                                         minWidth: "210px",
                                         padding: "4px 0",
                                         textAlign: "left",
@@ -3538,7 +3538,7 @@ function DispatchDashboardContent() {
           style={{
             position: "fixed",
             inset: 0,
-            zIndex: 9999,
+            zIndex: 99999,
             display: "flex",
             justifyContent: "flex-end",
           }}
@@ -3550,6 +3550,7 @@ function DispatchDashboardContent() {
               position: "fixed",
               inset: 0,
               backgroundColor: "transparent",
+              zIndex: 99999,
             }}
           />
 
@@ -3563,7 +3564,7 @@ function DispatchDashboardContent() {
               boxShadow: "-8px 0 24px rgba(0, 0, 0, 0.15)",
               display: "flex",
               flexDirection: "column",
-              zIndex: 10000,
+              zIndex: 100000,
             }}
           >
             {/* Drawer Header */}
@@ -3894,7 +3895,7 @@ function DispatchDashboardContent() {
             position: "fixed",
             inset: 0,
             backgroundColor: "transparent",
-            zIndex: 9999,
+            zIndex: 99999,
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
