@@ -895,7 +895,12 @@ function DispatchDashboardContent() {
     const params = new URLSearchParams(window.location.search);
     params.delete("triage");
     const qs = params.toString();
-    window.history.pushState(null, "", qs ? `/?${qs}` : "/");
+    const currentPath = window.location.pathname;
+    window.history.replaceState(
+      null,
+      "",
+      qs ? `${currentPath}?${qs}` : currentPath,
+    );
   };
 
   const getStatusStyles = (status: string) => {
