@@ -3549,7 +3549,7 @@ function DispatchDashboardContent() {
             style={{
               position: "fixed",
               inset: 0,
-              backgroundColor: "rgba(15, 23, 42, 0.4)",
+              backgroundColor: "transparent",
             }}
           />
 
@@ -3893,7 +3893,7 @@ function DispatchDashboardContent() {
           style={{
             position: "fixed",
             inset: 0,
-            backgroundColor: "rgba(15, 23, 42, 0.55)",
+            backgroundColor: "transparent",
             zIndex: 1100,
             display: "flex",
             alignItems: "center",
