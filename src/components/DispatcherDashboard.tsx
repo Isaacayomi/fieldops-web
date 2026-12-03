@@ -3537,7 +3537,10 @@ function DispatchDashboardContent() {
           aria-modal="true"
           style={{
             position: "fixed",
-            inset: 0,
+            top: "56px",
+            right: 0,
+            bottom: 0,
+            left: 0,
             zIndex: 99999,
             display: "flex",
             justifyContent: "flex-end",
@@ -3548,7 +3551,10 @@ function DispatchDashboardContent() {
             onClick={() => setShowActivityDrawer(false)}
             style={{
               position: "fixed",
-              inset: 0,
+              top: "56px",
+              right: 0,
+              bottom: 0,
+              left: 0,
               backgroundColor: "transparent",
               zIndex: 99999,
             }}
