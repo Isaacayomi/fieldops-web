@@ -1762,7 +1762,8 @@ export function CreateWorkOrderModal({
                   >
                     No active technicians are registered in this organization.
                     You can return to the previous step and save this work order
-                    as an unassigned Draft.
+                    as an unassigned Draft, or add a technician via the Team
+                    button in the dashboard toolbar.
                   </div>
                 ) : (
                   <div
