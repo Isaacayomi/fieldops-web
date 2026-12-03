@@ -3550,7 +3550,6 @@ function DispatchDashboardContent() {
               position: "fixed",
               inset: 0,
               backgroundColor: "rgba(15, 23, 42, 0.4)",
-              backdropFilter: "blur(2px)",
             }}
           />
 
@@ -3598,7 +3597,7 @@ function DispatchDashboardContent() {
                     marginTop: "2px",
                   }}
                 >
-                  {activeMembership?.organizationName ?? "Delta Plant Services"}{" "}
+                  {activeMembership?.organizationName ?? activeOrgId ?? "Workspace"}{" "}
                   • Scoped Operational Events
                 </div>
               </div>
@@ -3750,9 +3749,7 @@ function DispatchDashboardContent() {
                   return (
                     <div
                       key={ev.id || i}
-                      className="animate-slide-up"
                       style={{
-                        animationDelay: `${i * 40}ms`,
                         border: "1px solid #e2e8f0",
                         borderRadius: "6px",
                         padding: "12px 14px",
