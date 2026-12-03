@@ -18,7 +18,7 @@ export interface SidebarProps {
   isMobileOpen: boolean;
   onCloseMobile: () => void;
   blockedCount: number;
-  apiHealth: ApiHealthState;
+  apiHealth?: ApiHealthState;
   activeOrgId: string;
   onSelectOrg: (orgId: string) => void;
   searchQuery?: string;
@@ -1071,129 +1071,6 @@ export default function Sidebar({
         </div>
 
         {/* Bottom Region: API Health Status Card */}
-        <div
-          style={{
-            paddingTop: "12px",
-            borderTop: "1px solid #f1f3f5",
-          }}
-        >
-          {isCollapsed ? (
-            // Collapsed Health Pill with Tooltip
-            <div
-              style={{
-                position: "relative",
-                display: "flex",
-                justifyContent: "center",
-              }}
-            >
-              <div
-                tabIndex={0}
-                role="status"
-                aria-label={`API Status: ${apiHealth.connected ? "Connected" : "Disconnected"}${apiHealth.latencyMs !== null ? `, ${apiHealth.latencyMs}ms latency` : ""}`}
-                onFocus={() => setFocusedTooltip("api-health-collapsed")}
-                onBlur={() => setFocusedTooltip(null)}
-                onMouseEnter={() => setFocusedTooltip("api-health-collapsed")}
-                onMouseLeave={() => setFocusedTooltip(null)}
-                style={{
-                  width: "40px",
-                  height: "40px",
-                  borderRadius: "10px",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  backgroundColor: apiHealth.connected ? "#ecfdf5" : "#fef2f2",
-                  border: `1px solid ${apiHealth.connected ? "#a7f3d0" : "#fecaca"}`,
-                  cursor: "help",
-                  outline: "none",
-                }}
-              >
-                <span
-                  style={{
-                    width: "8px",
-                    height: "8px",
-                    borderRadius: "50%",
-                    backgroundColor: apiHealth.connected
-                      ? "#10b981"
-                      : "#ef4444",
-                  }}
-                />
-
-                {focusedTooltip === "api-health-collapsed" && (
-                  <div
-                    role="tooltip"
-                    style={{
-                      position: "absolute",
-                      left: "50px",
-                      bottom: "4px",
-                      backgroundColor: "#0f172a",
-                      color: "#ffffff",
-                      borderRadius: "6px",
-                      padding: "4px 10px",
-                      fontSize: "12px",
-                      fontWeight: 600,
-                      whiteSpace: "nowrap",
-                      boxShadow: "0 4px 6px -1px rgba(0, 0, 0, 0.2)",
-                      zIndex: 60,
-                      pointerEvents: "none",
-                    }}
-                  >
-                    {apiHealth.connected
-                      ? `API Live (${apiHealth.latencyMs !== null ? `${apiHealth.latencyMs}ms` : "ok"})`
-                      : "API Disconnected"}
-                  </div>
-                )}
-              </div>
-            </div>
-          ) : (
-            // Expanded Health Status Card
-            <div
-              role="status"
-              aria-label={`API Status: ${apiHealth.connected ? "Connected" : "Disconnected"}, latency: ${apiHealth.latencyMs !== null ? `${apiHealth.latencyMs}ms` : "unknown"}`}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                padding: "8px 10px",
-                borderRadius: "8px",
-                backgroundColor: apiHealth.connected ? "#ecfdf5" : "#fef2f2",
-                color: apiHealth.connected ? "#065f46" : "#991b1b",
-                border: `1px solid ${apiHealth.connected ? "#a7f3d0" : "#fecaca"}`,
-                fontSize: "12px",
-                fontWeight: 500,
-              }}
-            >
-              <div
-                style={{ display: "flex", alignItems: "center", gap: "8px" }}
-              >
-                <span
-                  style={{
-                    width: "6px",
-                    height: "6px",
-                    borderRadius: "50%",
-                    backgroundColor: apiHealth.connected
-                      ? "#10b981"
-                      : "#ef4444",
-                  }}
-                />
-                <span>
-                  {apiHealth.connected ? "API Live" : "API Offline"}
-                </span>
-              </div>
-              {apiHealth.latencyMs !== null && (
-                <span
-                  style={{
-                    fontSize: "11px",
-                    color: apiHealth.connected ? "#047857" : "#b91c1c",
-                    fontVariantNumeric: "tabular-nums",
-                    fontWeight: 600,
-                  }}
-                >
-                  {apiHealth.latencyMs}ms
-                </span>
-              )}
-            </div>
-          )}
-        </div>
       </aside>
     </>
   );
