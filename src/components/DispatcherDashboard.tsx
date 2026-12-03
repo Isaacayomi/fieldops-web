@@ -965,7 +965,7 @@ function DispatchDashboardContent() {
 
   return (
     <>
-      <div data-wo-dashboard-content>
+      <div data-wo-dashboard-content className="animate-fade-in">
         {/* Header Area: Workspace Title & Action (Removed redundant API status pill) */}
         <div
           style={{
@@ -1015,10 +1015,7 @@ function DispatchDashboardContent() {
               </span>
               {" • "}
               <strong style={{ color: "var(--color-text-primary, #0f172a)" }}>
-                {activeMembership?.organizationName ??
-                  (activeOrgId === "org-delta"
-                    ? "Delta Plant Services"
-                    : "Coast Facilities")}
+                {activeMembership?.organizationName ?? activeOrgId ?? "Workspace"}
               </strong>
             </p>
           </div>
@@ -1176,7 +1173,9 @@ function DispatchDashboardContent() {
 
         {/* 1. Operational Triage Ribbon & View Mode Toggle */}
         <div
+          className="animate-slide-up"
           style={{
+            animationDelay: "60ms",
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
@@ -1708,9 +1707,11 @@ function DispatchDashboardContent() {
           >
             {/* Table Container / Empty States */}
             {workOrders.length === 0 ? (
-              // Empty State: Workspace has zero work orders (e.g. Coast Facilities)
+              // Empty State: Workspace has zero work orders
               <div
+                className="animate-fade-in"
                 style={{
+                  animationDelay: "200ms",
                   padding: "48px 24px",
                   textAlign: "center",
                   backgroundColor: "var(--color-bg-surface, #ffffff)",
@@ -1767,10 +1768,8 @@ function DispatchDashboardContent() {
                 >
                   No work orders currently exist in{" "}
                   {activeMembership?.organizationName ??
-                    (activeOrgId === "org-delta"
-                      ? "Delta Plant Services"
-                      : "Coast Facilities")}
-                  . Create a new work order to begin dispatching.
+                    activeOrgId ??
+                    "Workspace"}. Create a new work order to begin dispatching.
                 </p>
                 <button
                   type="button"
@@ -2141,7 +2140,7 @@ function DispatchDashboardContent() {
                       </tr>
                     </thead>
                     <tbody>
-                      {sortedAndFilteredWorkOrders.map((wo) => {
+                    {sortedAndFilteredWorkOrders.map((wo, index) => {
                         const customer = customers.find(
                           (c) => c.id === wo.customerId,
                         );
@@ -2165,12 +2164,9 @@ function DispatchDashboardContent() {
                             key={wo.id}
                             data-wo-id={wo.id}
                             tabIndex={-1}
-                            onClick={(e) => {
-                              inspectorTriggerRef.current =
-                                e.currentTarget as HTMLElement;
-                              selectWorkOrder(wo);
-                            }}
+                            className="animate-slide-up"
                             style={{
+                              animationDelay: `${index * 25}ms`,
                               borderBottom:
                                 "1px solid var(--color-border-subtle, #e2e8f0)",
                               cursor: "pointer",
@@ -3754,7 +3750,9 @@ function DispatchDashboardContent() {
                   return (
                     <div
                       key={ev.id || i}
+                      className="animate-slide-up"
                       style={{
+                        animationDelay: `${i * 40}ms`,
                         border: "1px solid #e2e8f0",
                         borderRadius: "6px",
                         padding: "12px 14px",
@@ -4171,8 +4169,19 @@ export default function DispatchDashboard() {
   return (
     <React.Suspense
       fallback={
-        <div style={{ padding: "24px", color: "#64748b", fontSize: "14px" }}>
-          Loading workspace...
+        <div
+          className="animate-pulse-slow"
+          style={{
+            padding: "24px",
+            color: "#64748b",
+            fontSize: "14px",
+            display: "flex",
+            alignItems: "center",
+            gap: "8px",
+          }}
+        >
+          <span style={{ width: "8px", height: "8px", borderRadius: "50%", backgroundColor: "#94a3b8" }} />
+          Loading workspace…
         </div>
       }
     >

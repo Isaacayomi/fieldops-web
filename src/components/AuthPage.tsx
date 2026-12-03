@@ -288,10 +288,6 @@ export default function AuthPage({ initialMode }: { initialMode: AuthMode }) {
             </button>
           </form>
 
-          <p className="auth-demo-note">
-            This preview uses a seeded demo workspace. Account creation and
-            social sign-in are not connected yet.
-          </p>
           <Link className="auth-back-link" href="/">
             Back to FieldOps
           </Link>

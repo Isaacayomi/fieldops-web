@@ -27,10 +27,8 @@ export interface SidebarProps {
   onSelectSubView?: (view: "all" | "blocked" | "unassigned") => void;
 }
 
-const DEFAULT_ORGANIZATIONS = [
-  { id: "org-delta", name: "Delta Plant Services", location: "Lagos, NG" },
-  { id: "org-coast", name: "Coast Facilities", location: "Port Harcourt, NG" },
-];
+// Organizations are sourced exclusively from the session (Railway API).
+// No hardcoded demo/mock organizations are displayed in production.
 
 export default function Sidebar({
   isCollapsed,
@@ -73,10 +71,12 @@ export default function Sidebar({
           name: m.organizationName,
           location: m.role.charAt(0).toUpperCase() + m.role.slice(1),
         }))
-      : DEFAULT_ORGANIZATIONS;
+      : [];
 
   const currentOrg =
-    organizations.find((o) => o.id === activeOrgId) || organizations[0]!;
+    organizations.find((o) => o.id === activeOrgId) ||
+    organizations[0] ||
+    ({ id: "", name: "Workspace", location: "" } as const);
 
   // Handle Escape key and outside click
   useEffect(() => {
@@ -338,6 +338,7 @@ export default function Sidebar({
               <div
                 role="listbox"
                 aria-label="Select organization"
+                className="animate-scale-in"
                 onKeyDown={handleDropdownKeyDown}
                 style={{
                   position: "absolute",
@@ -1069,7 +1070,7 @@ export default function Sidebar({
           </nav>
         </div>
 
-        {/* Bottom Region: Real Mock API Health Status Card */}
+        {/* Bottom Region: API Health Status Card */}
         <div
           style={{
             paddingTop: "12px",
@@ -1147,7 +1148,7 @@ export default function Sidebar({
             // Expanded Health Status Card
             <div
               role="status"
-              aria-label={`Mock API Status: ${apiHealth.connected ? "Connected" : "Disconnected"}, latency: ${apiHealth.latencyMs !== null ? `${apiHealth.latencyMs}ms` : "unknown"}`}
+              aria-label={`API Status: ${apiHealth.connected ? "Connected" : "Disconnected"}, latency: ${apiHealth.latencyMs !== null ? `${apiHealth.latencyMs}ms` : "unknown"}`}
               style={{
                 display: "flex",
                 alignItems: "center",
@@ -1175,7 +1176,7 @@ export default function Sidebar({
                   }}
                 />
                 <span>
-                  {apiHealth.connected ? "Mock API Live" : "API Offline"}
+                  {apiHealth.connected ? "API Live" : "API Offline"}
                 </span>
               </div>
               {apiHealth.latencyMs !== null && (

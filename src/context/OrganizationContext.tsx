@@ -22,7 +22,7 @@ export function OrganizationProvider({
 }: {
   children: React.ReactNode;
 }) {
-  const [activeOrgId, setActiveOrgId] = useState("org-delta");
+  const [activeOrgId, setActiveOrgId] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
 
   useEffect(() => {

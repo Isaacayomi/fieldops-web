@@ -24,18 +24,14 @@ export default function DashboardShell({
     useOrganization();
   const { client, session, activeMembership, activeRole, sessionStatus } =
     useSession();
-  const displayName = session?.user.name || "Chidi Okafor";
+  const displayName = session?.user.name || "";
   const displayRole =
     activeRole !== "unknown"
       ? activeRole.charAt(0).toUpperCase() + activeRole.slice(1)
       : "Dispatcher";
   const displayOrgName =
     activeMembership?.organizationName ??
-    (activeOrgId === "org-delta"
-      ? "Delta Plant Services"
-      : activeOrgId === "org-coast"
-        ? "Coast Facilities"
-        : "Workspace");
+    (activeOrgId && activeOrgId.length > 0 ? activeOrgId : "Workspace");
   const initials = displayName
     .split(/\s+/)
     .filter(Boolean)
@@ -315,6 +311,7 @@ export default function DashboardShell({
 
         {/* Viewport Content */}
         <main
+          className="animate-fade-in"
           style={{
             flex: 1,
             padding: "24px 32px",
