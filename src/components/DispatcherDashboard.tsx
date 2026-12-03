@@ -3538,7 +3538,7 @@ function DispatchDashboardContent() {
           style={{
             position: "fixed",
             inset: 0,
-            zIndex: 100,
+            zIndex: 9999,
             display: "flex",
             justifyContent: "flex-end",
           }}
@@ -3563,7 +3563,7 @@ function DispatchDashboardContent() {
               boxShadow: "-8px 0 24px rgba(0, 0, 0, 0.15)",
               display: "flex",
               flexDirection: "column",
-              zIndex: 101,
+              zIndex: 10000,
             }}
           >
             {/* Drawer Header */}
@@ -3894,7 +3894,7 @@ function DispatchDashboardContent() {
             position: "fixed",
             inset: 0,
             backgroundColor: "transparent",
-            zIndex: 1100,
+            zIndex: 9999,
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
