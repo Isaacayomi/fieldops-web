@@ -7,7 +7,7 @@ import React, {
   useMemo,
   useRef,
 } from "react";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { type WorkOrder } from "@fieldops/shared";
 import Sidebar, { type ApiHealthState } from "./Sidebar";
 import { useOrganization } from "../context/OrganizationContext";
@@ -20,10 +20,18 @@ export default function DashboardShell({
 }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const router = useRouter();
   const { activeOrgId, setActiveOrgId, searchQuery, setSearchQuery } =
     useOrganization();
-  const { client, session, activeMembership, activeRole, sessionStatus } =
-    useSession();
+  const {
+    client,
+    session,
+    activeMembership,
+    activeRole,
+    sessionStatus,
+    signOut,
+  } = useSession();
+  const [isSigningOut, setIsSigningOut] = useState(false);
   const displayName = session?.user.name || "";
   const displayRole =
     activeRole !== "unknown"
@@ -32,12 +40,13 @@ export default function DashboardShell({
   const displayOrgName =
     activeMembership?.organizationName ??
     (activeOrgId && activeOrgId.length > 0 ? activeOrgId : "Workspace");
-  const initials = displayName
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("") || "FO";
+  const initials =
+    displayName
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase() ?? "")
+      .join("") || "FO";
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [blockedCount, setBlockedCount] = useState(0);
@@ -87,6 +96,18 @@ export default function DashboardShell({
     setIsMobileOpen(false);
     hamburgerBtnRef.current?.focus();
   }, []);
+
+  const handleSignOut = useCallback(async () => {
+    if (isSigningOut) return;
+    setIsSigningOut(true);
+    try {
+      await signOut();
+    } finally {
+      router.replace("/sign-in");
+      router.refresh();
+      setIsSigningOut(false);
+    }
+  }, [isSigningOut, router, signOut]);
 
   // Poll real API health and work-order exception counts
   const checkHealthAndCounts = useCallback(async () => {
@@ -276,7 +297,7 @@ export default function DashboardShell({
           {/* Right: Global User & Session Controls */}
           <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
             <div style={{ textAlign: "right", fontSize: "12px" }}>
-                <div
+              <div
                 style={{
                   fontWeight: 600,
                   color: "var(--color-text-primary, #0f172a)",
@@ -288,6 +309,26 @@ export default function DashboardShell({
                 {displayRole} • {displayOrgName}
               </div>
             </div>
+            <button
+              type="button"
+              onClick={handleSignOut}
+              disabled={isSigningOut}
+              aria-label="Sign out"
+              style={{
+                minHeight: "34px",
+                padding: "0 12px",
+                border: "1px solid var(--color-border-subtle, #cbd5e1)",
+                borderRadius: "8px",
+                backgroundColor: "#ffffff",
+                color: "var(--color-text-secondary, #475569)",
+                fontSize: "12px",
+                fontWeight: 600,
+                cursor: isSigningOut ? "wait" : "pointer",
+                opacity: isSigningOut ? 0.7 : 1,
+              }}
+            >
+              {isSigningOut ? "Signing out…" : "Sign out"}
+            </button>
             <div
               style={{
                 width: "32px",

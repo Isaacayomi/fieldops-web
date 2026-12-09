@@ -128,6 +128,7 @@ export function WorkOrdersMapView({
     Record<string, GeoCoordinates>
   >({});
   const [isResolvingLocations, setIsResolvingLocations] = useState(false);
+  const [locationLookupFailed, setLocationLookupFailed] = useState(false);
 
   const locationSignature = useMemo(() => {
     const usedSiteIds = new Set(workOrders.map((wo) => wo.siteId));
@@ -162,21 +163,36 @@ export function WorkOrdersMapView({
     );
     if (!missing.length) {
       setIsResolvingLocations(false);
+      setLocationLookupFailed(false);
       return;
     }
 
     setIsResolvingLocations(true);
+    setLocationLookupFailed(false);
     void (async () => {
       for (const site of missing) {
-        const query = [site.name, site.address].filter(Boolean).join(", ");
-        if (!query) continue;
-        const coordinates = await geocodeSiteAddress(query);
-        if (cancelled) return;
+        const queries = Array.from(
+          new Set(
+            [
+              site.address,
+              site.address && `${site.address}, Nigeria`,
+              [site.name, site.address, "Nigeria"].filter(Boolean).join(", "),
+            ].filter((query): query is string => Boolean(query?.trim())),
+          ),
+        );
+        let coordinates: GeoCoordinates | null = null;
+        for (const query of queries) {
+          coordinates = await geocodeSiteAddress(query);
+          if (cancelled) return;
+          if (coordinates) break;
+        }
         if (coordinates) {
           setResolvedCoordinates((current) => ({
             ...current,
-            [site.id]: coordinates,
+            [site.id]: coordinates!,
           }));
+        } else {
+          setLocationLookupFailed(true);
         }
       }
       if (!cancelled) setIsResolvingLocations(false);
@@ -612,60 +628,10 @@ export function WorkOrdersMapView({
       </div>
 
       {/* Main View Split: Site Cards List + Map View */}
-      {geocodedSites.length === 0 ? (
-        <div
-          style={{
-            padding: "64px 24px",
-            textAlign: "center",
-            backgroundColor: "#ffffff",
-          }}
-        >
-          <div
-            style={{
-              width: "48px",
-              height: "48px",
-              borderRadius: "50%",
-              backgroundColor: "#f1f5f9",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              margin: "0 auto 12px",
-              fontSize: "22px",
-            }}
-          >
-            📍
-          </div>
-          <h3
-            style={{
-              fontSize: "15px",
-              fontWeight: 600,
-              color: "#0f172a",
-              marginBottom: "6px",
-            }}
-          >
-            {isResolvingLocations
-              ? "Locating work order sites…"
-              : "No geolocated work orders found"}
-          </h3>
-          <p
-            style={{
-              fontSize: "13px",
-              color: "#64748b",
-              maxWidth: "420px",
-              margin: "0 auto",
-              lineHeight: 1.45,
-            }}
-          >
-            {isResolvingLocations
-              ? "Looking up site locations from their addresses. This can take a few seconds."
-              : "We could not match these work order site addresses to map locations. Check the site address or add latitude and longitude to the site record."}
-          </p>
-        </div>
-      ) : (
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "minmax(280px, 320px) 1fr",
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "minmax(280px, 320px) 1fr",
             minHeight: "560px",
             height: "calc(100vh - 320px)",
             maxHeight: "750px",
@@ -694,6 +660,34 @@ export function WorkOrdersMapView({
             >
               Mapped Facilities ({geocodedSites.length})
             </div>
+
+            {geocodedSites.length === 0 && (
+              <div role="status" style={{ padding: "12px", border: "1px solid #e2e8f0", borderRadius: "6px", background: "#ffffff", color: "#475569", fontSize: "12px", lineHeight: 1.45 }}>
+                <strong style={{ color: "#0f172a" }}>
+                  {isResolvingLocations ? "Locating sites…" : workOrders.length ? "Sites need a map location" : "No work orders in this view"}
+                </strong>
+                <p style={{ margin: "6px 0 0" }}>
+                  {isResolvingLocations
+                    ? "Matching site addresses to the map. The map stays available while locations load."
+                    : locationLookupFailed
+                      ? "Address lookup did not return coordinates. Check the site address or network connection."
+                      : workOrders.length
+                        ? "These orders remain listed below while their sites are located."
+                        : "Change the active filters to see work order locations."}
+                </p>
+              </div>
+            )}
+
+            {unmappedWorkOrders.map((wo) => {
+              const site = sites.find((item) => item.id === wo.siteId);
+              return (
+                <div key={`unmapped-${wo.id}`} style={{ padding: "10px 12px", border: "1px solid #e2e8f0", borderRadius: "6px", background: "#ffffff", fontSize: "12px" }}>
+                  <strong style={{ color: "#1d4ed8" }}>{wo.reference}</strong>
+                  <div style={{ marginTop: "3px", color: "#0f172a" }}>{site?.name ?? "Site unavailable"}</div>
+                  <div style={{ marginTop: "2px", color: "#64748b" }}>{site?.address ?? "No site address available"}</div>
+                </div>
+              );
+            })}
 
             {geocodedSites.map((group) => {
               const isActive = activeSiteId === group.site.id;
@@ -904,8 +898,7 @@ export function WorkOrdersMapView({
               </div>
             )}
           </div>
-        </div>
-      )}
+      </div>
     </div>
   );
 }
