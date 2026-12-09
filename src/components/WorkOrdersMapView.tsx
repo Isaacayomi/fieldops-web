@@ -707,6 +707,8 @@ export function WorkOrdersMapView({
           {/* Right Panel: Interactive Leaflet Map Container */}
           <div
             ref={mapContainerRef}
+            data-testid="map-view"
+            aria-label="Work order map"
             style={{
               width: "100%",
               height: "100%",
@@ -714,7 +716,32 @@ export function WorkOrdersMapView({
               position: "relative",
               zIndex: 1,
             }}
-          />
+          >
+            {!leafletReady && (
+              <div
+                role={loadError ? "alert" : "status"}
+                style={{
+                  position: "absolute",
+                  inset: 0,
+                  zIndex: 1000,
+                  display: "grid",
+                  placeContent: "center",
+                  gap: "8px",
+                  padding: "24px",
+                  textAlign: "center",
+                  color: "#334155",
+                  background: "rgba(248, 250, 252, 0.96)",
+                  fontSize: "13px",
+                }}
+              >
+                <strong>{loadError ? "Map unavailable" : "Loading map…"}</strong>
+                <span>
+                  {loadError ||
+                    "Map tiles and work order locations will appear here."}
+                </span>
+              </div>
+            )}
+          </div>
         </div>
       )}
     </div>

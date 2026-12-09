@@ -8,6 +8,7 @@ import React, {
   useMemo,
   useRef,
 } from "react";
+import { createPortal } from "react-dom";
 import {
   type WorkOrder,
   type Technician,
@@ -2600,7 +2601,9 @@ function DispatchDashboardContent() {
                                   </button>
 
                                   {/* Contextual Action Menu Dropdown */}
-                                  {activeMenuWoId === wo.id && (
+                                  {activeMenuWoId === wo.id &&
+                                    typeof document !== "undefined" &&
+                                    createPortal(
                                     <div
                                       role="menu"
                                       data-wo-action-menu={wo.id}
@@ -2846,7 +2849,8 @@ function DispatchDashboardContent() {
                                         <span>🔍</span>
                                         <span>Open in Inspector</span>
                                       </button>
-                                    </div>
+                                    </div>,
+                                    document.body,
                                   )}
                                 </div>
                               </div>
