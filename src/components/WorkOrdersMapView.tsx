@@ -17,6 +17,7 @@ export interface WorkOrdersMapViewProps {
 interface GeoCoordinates {
   latitude: number;
   longitude: number;
+  approximate?: boolean;
 }
 
 const geocodeCache = new Map<string, GeoCoordinates | null>();
@@ -54,6 +55,7 @@ function geocodeSiteAddress(query: string): Promise<GeoCoordinates | null> {
       const url = new URL("https://nominatim.openstreetmap.org/search");
       url.searchParams.set("format", "jsonv2");
       url.searchParams.set("limit", "1");
+      url.searchParams.set("countrycodes", "ng");
       url.searchParams.set("q", query);
       const response = await fetch(url, {
         headers: { Accept: "application/json" },
@@ -104,6 +106,7 @@ function geocodeSiteAddress(query: string): Promise<GeoCoordinates | null> {
 interface SiteGroup {
   site: Site;
   workOrders: WorkOrder[];
+  approximate: boolean;
   hasBlocked: boolean;
   hasUrgent: boolean;
 }
@@ -171,20 +174,36 @@ export function WorkOrdersMapView({
     setLocationLookupFailed(false);
     void (async () => {
       for (const site of missing) {
+        const addressParts = site.address
+          .split(",")
+          .map((part) => part.trim())
+          .filter(Boolean);
+        const areaQueries = [
+          addressParts.slice(-3, -1).join(", "),
+          addressParts.slice(-2).join(", "),
+        ];
+        const preciseQueries = [
+          site.address,
+          site.address && `${site.address}, Nigeria`,
+          [site.name, site.address, "Nigeria"].filter(Boolean).join(", "),
+        ];
         const queries = Array.from(
           new Set(
-            [
-              site.address,
-              site.address && `${site.address}, Nigeria`,
-              [site.name, site.address, "Nigeria"].filter(Boolean).join(", "),
-            ].filter((query): query is string => Boolean(query?.trim())),
+            [...preciseQueries, ...areaQueries.map((area) => `${area}, Nigeria`)]
+              .filter((query): query is string => Boolean(query?.trim()))
+              .filter((query) => !query.startsWith(",")),
           ),
         );
         let coordinates: GeoCoordinates | null = null;
-        for (const query of queries) {
+        for (const [index, query] of queries.entries()) {
           coordinates = await geocodeSiteAddress(query);
           if (cancelled) return;
-          if (coordinates) break;
+          if (coordinates) {
+            if (index >= preciseQueries.filter(Boolean).length) {
+              coordinates = { ...coordinates, approximate: true };
+            }
+            break;
+          }
         }
         if (coordinates) {
           setResolvedCoordinates((current) => ({
@@ -236,6 +255,7 @@ export function WorkOrdersMapView({
           group = {
             site: locatedSite,
             workOrders: [],
+            approximate: Boolean(resolved?.approximate),
             hasBlocked: false,
             hasUrgent: false,
           };
@@ -727,6 +747,11 @@ export function WorkOrdersMapView({
                       }}
                     >
                       {group.site.name}
+                      {group.approximate && (
+                        <span style={{ marginLeft: "6px", color: "#a16207", fontSize: "10px" }}>
+                          Approximate area
+                        </span>
+                      )}
                     </div>
                     <span
                       style={{
