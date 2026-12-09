@@ -2535,6 +2535,7 @@ function DispatchDashboardContent() {
                                   <button
                                     type="button"
                                     data-wo-menu-trigger={wo.id}
+                                    onPointerDown={(e) => e.stopPropagation()}
                                     aria-label={`Actions for ${wo.reference}`}
                                     aria-haspopup="menu"
                                     aria-expanded={activeMenuWoId === wo.id}
