@@ -1,6 +1,8 @@
 # FieldOps web prototype implementation notes
 
-Date: 12 October 2026.
+Date: 12 October 2026 (original prototype notes).
+
+> **Current integration status (December 2026):** The web console and Expo mobile app both have live API service paths to `fieldops-api`. The web app defaults to the deployed API and can be pointed at a local backend with `NEXT_PUBLIC_API_URL`; mobile uses live services when `EXPO_PUBLIC_API_URL` is set and fixtures when it is unset. Web mock services are available in tests and explicit demo tooling. The recorded web walkthrough described below is an earlier mock-mode capture; it is not evidence of a live API session. Mobile device QA and the limits listed below remain separate from API connectivity.
 
 ## Delivered boundary
 
@@ -36,7 +38,7 @@ Draft creation and assignment are the approved demo commands. Manager writes and
 - Blocked is a contextual sample technician report, not a ninth lifecycle state. No blocked/recovery/cancel/close/override controls exist.
 - Availability and specialties are labeled sample roster context; they do not enforce shift, skill, capacity, or assignment eligibility rules.
 - Evidence uses a local illustration labeled as sample media. It is not proof of real work or a mobile camera file. Missing media stays explicitly unavailable. No remote customer signature is fabricated.
-- No backend authentication, invitations, secure uploads, durable drafts, mobile synchronization, live status, push notifications, production audit log, SLA scoring, or real conflict resolution is connected.
+- The prototype-era limitations below are historical. The current web client integrates API authentication, work-order, directory and execution endpoints; remaining gaps include durable drafts, mobile synchronization, push notifications, SLA scoring and conflict resolution. See the current repository README for live API configuration. The existing recorded walkthrough remains mock-backed.
 - Checklist responses remain read-only, and false/zero values are displayed correctly. Completion, acknowledgement, evidence policies, and transition permissions remain deferred.
 
 ## Verification

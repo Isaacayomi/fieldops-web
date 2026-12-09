@@ -2,6 +2,8 @@
 
 Date: 12 October 2026. Status: approved for implementation, with the location clarification below.
 
+> **Status update (December 2026):** This file records the original prototype plan. The web app has since been connected to `fieldops-api`; the mobile app also has live API services. The web app defaults to the deployed API and accepts `NEXT_PUBLIC_API_URL` for another backend. Mobile uses live services when `EXPO_PUBLIC_API_URL` is set and fixtures when unset. Keep this plan as historical design rationale; current integration details belong in each app README.
+
 ## 1. Scope, sources, and repository boundary
 
 Approved location clarification (12 October 2026): implement directly in `/home/prime/Documents/projects/fieldops-web` as an independent application. Do not create a nested `web/` directory or modify the sibling Expo repository. References below to a `web/` application root describe this workspace root. Implementation and the requested validation checks are authorized. Due-date scheduling views and sample roster availability are permitted; exception reports remain contextual, with no new lifecycle rules.
