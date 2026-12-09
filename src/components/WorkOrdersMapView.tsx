@@ -14,6 +14,93 @@ export interface WorkOrdersMapViewProps {
   activeOrgId?: string;
 }
 
+interface GeoCoordinates {
+  latitude: number;
+  longitude: number;
+}
+
+const geocodeCache = new Map<string, GeoCoordinates | null>();
+let geocodeQueue: Promise<void> = Promise.resolve();
+let lastGeocodeRequestAt = 0;
+
+function geocodeSiteAddress(query: string): Promise<GeoCoordinates | null> {
+  const cacheKey = query.trim().toLocaleLowerCase();
+  if (geocodeCache.has(cacheKey)) {
+    return Promise.resolve(geocodeCache.get(cacheKey) ?? null);
+  }
+
+  try {
+    const stored = localStorage.getItem(`fieldops-geocode:${cacheKey}`);
+    if (stored) {
+      const parsed = JSON.parse(stored) as {
+        expiresAt: number;
+        result: GeoCoordinates | null;
+      };
+      if (parsed.expiresAt > Date.now()) {
+        geocodeCache.set(cacheKey, parsed.result);
+        return Promise.resolve(parsed.result);
+      }
+    }
+  } catch {
+    // The lookup can still proceed if browser storage is unavailable.
+  }
+
+  const lookup = async (): Promise<GeoCoordinates | null> => {
+    const waitMs = Math.max(0, 1100 - (Date.now() - lastGeocodeRequestAt));
+    if (waitMs) await new Promise((resolve) => setTimeout(resolve, waitMs));
+    lastGeocodeRequestAt = Date.now();
+
+    try {
+      const url = new URL("https://nominatim.openstreetmap.org/search");
+      url.searchParams.set("format", "jsonv2");
+      url.searchParams.set("limit", "1");
+      url.searchParams.set("q", query);
+      const response = await fetch(url, {
+        headers: { Accept: "application/json" },
+        referrerPolicy: "strict-origin-when-cross-origin",
+      });
+      if (!response.ok) return null;
+      const results = (await response.json()) as Array<{
+        lat: string;
+        lon: string;
+      }>;
+      const first = results[0];
+      const result = first
+        ? { latitude: Number(first.lat), longitude: Number(first.lon) }
+        : null;
+      if (
+        result &&
+        (!Number.isFinite(result.latitude) ||
+          !Number.isFinite(result.longitude))
+      ) {
+        return null;
+      }
+      geocodeCache.set(cacheKey, result);
+      try {
+        localStorage.setItem(
+          `fieldops-geocode:${cacheKey}`,
+          JSON.stringify({
+            expiresAt: Date.now() + 30 * 24 * 60 * 60 * 1000,
+            result,
+          }),
+        );
+      } catch {
+        // Retain the in-memory result if persistent storage is unavailable.
+      }
+      return result;
+    } catch {
+      return null;
+    }
+  };
+
+  const queued = geocodeQueue.then(lookup, lookup);
+  geocodeQueue = queued.then(
+    () => undefined,
+    () => undefined,
+  );
+  return queued;
+}
+
 interface SiteGroup {
   site: Site;
   workOrders: WorkOrder[];
@@ -37,6 +124,68 @@ export function WorkOrdersMapView({
   const [leafletReady, setLeafletReady] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [activeSiteId, setActiveSiteId] = useState<string | null>(null);
+  const [resolvedCoordinates, setResolvedCoordinates] = useState<
+    Record<string, GeoCoordinates>
+  >({});
+  const [isResolvingLocations, setIsResolvingLocations] = useState(false);
+
+  const locationSignature = useMemo(() => {
+    const usedSiteIds = new Set(workOrders.map((wo) => wo.siteId));
+    return JSON.stringify(
+      sites
+        .filter((site) => usedSiteIds.has(site.id))
+        .map((site) => ({
+          id: site.id,
+          name: site.name,
+          address: site.address,
+          latitude: site.latitude,
+          longitude: site.longitude,
+        })),
+    );
+  }, [sites, workOrders]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const targets = JSON.parse(locationSignature) as Array<{
+      id: string;
+      name: string;
+      address: string;
+      latitude?: number;
+      longitude?: number;
+    }>;
+    const missing = targets.filter(
+      (site) =>
+        !(
+          typeof site.latitude === "number" &&
+          typeof site.longitude === "number"
+        ),
+    );
+    if (!missing.length) {
+      setIsResolvingLocations(false);
+      return;
+    }
+
+    setIsResolvingLocations(true);
+    void (async () => {
+      for (const site of missing) {
+        const query = [site.name, site.address].filter(Boolean).join(", ");
+        if (!query) continue;
+        const coordinates = await geocodeSiteAddress(query);
+        if (cancelled) return;
+        if (coordinates) {
+          setResolvedCoordinates((current) => ({
+            ...current,
+            [site.id]: coordinates,
+          }));
+        }
+      }
+      if (!cancelled) setIsResolvingLocations(false);
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [locationSignature]);
 
   useEffect(() => {
     if (loadError) toast.error(loadError);
@@ -56,16 +205,25 @@ export function WorkOrdersMapView({
         !isNaN(site.latitude) &&
         !isNaN(site.longitude);
 
-      if (site && hasCoords) {
-        let group = siteMap.get(site.id);
+      const resolved = site ? resolvedCoordinates[site.id] : undefined;
+      const locatedSite = site && resolved ? { ...site, ...resolved } : site;
+      const hasResolvedCoords =
+        locatedSite &&
+        typeof locatedSite.latitude === "number" &&
+        typeof locatedSite.longitude === "number" &&
+        Number.isFinite(locatedSite.latitude) &&
+        Number.isFinite(locatedSite.longitude);
+
+      if (locatedSite && (hasCoords || hasResolvedCoords)) {
+        let group = siteMap.get(locatedSite.id);
         if (!group) {
           group = {
-            site,
+            site: locatedSite,
             workOrders: [],
             hasBlocked: false,
             hasUrgent: false,
           };
-          siteMap.set(site.id, group);
+          siteMap.set(locatedSite.id, group);
         }
         group.workOrders.push(wo);
         if (wo.blockedState?.isBlocked) group.hasBlocked = true;
@@ -79,7 +237,7 @@ export function WorkOrdersMapView({
       geocodedSites: Array.from(siteMap.values()),
       unmappedWorkOrders: unmapped,
     };
-  }, [workOrders, sites]);
+  }, [workOrders, sites, resolvedCoordinates]);
 
   // Dynamically load Leaflet assets via CDN
   useEffect(() => {
@@ -485,7 +643,9 @@ export function WorkOrdersMapView({
               marginBottom: "6px",
             }}
           >
-            No geolocated work orders found
+            {isResolvingLocations
+              ? "Locating work order sites…"
+              : "No geolocated work orders found"}
           </h3>
           <p
             style={{
@@ -496,9 +656,9 @@ export function WorkOrdersMapView({
               lineHeight: 1.45,
             }}
           >
-            None of the work orders in the currently active filter have site
-            coordinates assigned. Switch back to List view or adjust your triage
-            filters.
+            {isResolvingLocations
+              ? "Looking up site locations from their addresses. This can take a few seconds."
+              : "We could not match these work order site addresses to map locations. Check the site address or add latitude and longitude to the site record."}
           </p>
         </div>
       ) : (
@@ -734,7 +894,9 @@ export function WorkOrdersMapView({
                   fontSize: "13px",
                 }}
               >
-                <strong>{loadError ? "Map unavailable" : "Loading map…"}</strong>
+                <strong>
+                  {loadError ? "Map unavailable" : "Loading map…"}
+                </strong>
                 <span>
                   {loadError ||
                     "Map tiles and work order locations will appear here."}
