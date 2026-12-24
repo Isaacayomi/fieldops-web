@@ -78,7 +78,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={api}>
       {children}
-      <div className="app-toasts" aria-label="Notifications">
+      <div className="app-toasts" role="region" aria-label="Notifications">
         {items.map((item) => (
           <div
             className={`app-toast app-toast-${item.kind}`}

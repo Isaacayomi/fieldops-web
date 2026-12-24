@@ -337,14 +337,17 @@ function DispatchScene() {
       </div>
       <div className={cn("tableWrap")}>
         <table className={cn("orderTable")}>
+          <caption className="sr-only">Recent work orders</caption>
           <thead>
             <tr>
-              <th>Work order</th>
-              <th>Site</th>
-              <th>Status</th>
-              <th>Technician</th>
-              <th>Priority</th>
-              <th />
+              <th scope="col">Work order</th>
+              <th scope="col">Site</th>
+              <th scope="col">Status</th>
+              <th scope="col">Technician</th>
+              <th scope="col">Priority</th>
+              <th scope="col">
+                <span className="sr-only">Actions</span>
+              </th>
             </tr>
           </thead>
           <tbody>

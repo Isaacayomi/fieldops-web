@@ -1,15 +1,20 @@
 "use client";
 
 import React, {
+  Suspense,
   useState,
   useEffect,
   useCallback,
   useMemo,
   useRef,
 } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import dynamic from "next/dynamic";
+import { usePathname, useRouter } from "next/navigation";
 import { type WorkOrder } from "@fieldops/shared";
-import Sidebar, { type ApiHealthState } from "./Sidebar";
+import { type ApiHealthState } from "./Sidebar";
+
+// Dashboard-only chrome: keep it out of the landing/auth bundles.
+const Sidebar = dynamic(() => import("./Sidebar"), { ssr: false });
 import { useOrganization } from "../context/OrganizationContext";
 import { useSession } from "../context/SessionContext";
 
@@ -19,7 +24,6 @@ export default function DashboardShell({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const searchParams = useSearchParams();
   const router = useRouter();
   const { activeOrgId, setActiveOrgId, searchQuery, setSearchQuery } =
     useOrganization();
@@ -158,10 +162,18 @@ export default function DashboardShell({
     };
   }, [checkHealthAndCounts, sessionStatus]);
 
+  // Read ?view= after mount instead of useSearchParams: the hook forces a
+  // client-side-rendering bailout for everything inside the shell, which
+  // left the landing page blank in the initial HTML until JS loaded.
+  const [viewParam, setViewParam] = useState<string | null>(null);
+  useEffect(() => {
+    setViewParam(new URLSearchParams(window.location.search).get("view"));
+  }, [pathname]);
+
   const isDashboardView =
     pathname === "/dashboard" ||
-    searchParams?.get("view") === "dashboard" ||
-    searchParams?.get("view") === "console";
+    viewParam === "dashboard" ||
+    viewParam === "console";
 
   if (
     !isDashboardView &&
@@ -182,21 +194,23 @@ export default function DashboardShell({
       }}
     >
       {/* Sidebar Navigation */}
-      <Sidebar
-        isCollapsed={isCollapsed}
-        onToggleCollapse={toggleCollapse}
-        isMobileOpen={isMobileOpen}
-        onCloseMobile={handleCloseMobile}
-        blockedCount={blockedCount}
-        apiHealth={apiHealth}
-        activeOrgId={activeOrgId}
-        onSelectOrg={(orgId) => {
-          setActiveOrgId(orgId);
-          client.setOrganization(orgId);
-        }}
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
-      />
+      <Suspense fallback={null}>
+        <Sidebar
+          isCollapsed={isCollapsed}
+          onToggleCollapse={toggleCollapse}
+          isMobileOpen={isMobileOpen}
+          onCloseMobile={handleCloseMobile}
+          blockedCount={blockedCount}
+          apiHealth={apiHealth}
+          activeOrgId={activeOrgId}
+          onSelectOrg={(orgId) => {
+            setActiveOrgId(orgId);
+            client.setOrganization(orgId);
+          }}
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
+        />
+      </Suspense>
 
       {/* Main Content Area */}
       <div
